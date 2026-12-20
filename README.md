@@ -48,6 +48,15 @@ guardrails and the EU AI Act.
   safe-AI simulation.
 - **Gamification**: XP (with first-try bonus), levels, badges, sequential
   unlocking, an "Explore everything" mode for free review, and concept search.
+- **Review mode**: spaced-repetition flashcards (Leitner boxes) generated
+  from the 3 takeaways and quiz of every completed lesson, in both paths.
+  Cards you know return later (up to 30 days); missed cards return tomorrow.
+- **Profile & statistics**: total XP, level, day streak, per-chapter
+  completion for both paths, badges, bookmarks (☆ on any lesson/lab), and a
+  printable/shareable certificate for completed chapters and paths.
+- **Search & filters** across both paths, with done/to-do/bookmarked filters.
+- **PWA/SEO**: installable web app manifest with icons, sitemap, robots,
+  OpenGraph metadata and a trilingual 404 page.
 - **Accounts & sync**: Neon Auth (Google SSO + email/password), path choice
   (Base/Advanced), progress in Neon Postgres, one-time migration of any
   previous `localStorage` progress at first login. No tracking, no ads.
@@ -59,9 +68,13 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build    # production build
 npm start        # serve the production build
-for f in scripts/test-*.mjs; do node $f; done  # verify simulation engines
-node scripts/validate-scenes.mjs  # verify 100/100 animation coverage
+npm run typecheck  # tsc --noEmit
+npm test         # all engine/logic tests + 100/100 scene coverage
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs install, typecheck, tests
+and a production build on every push to `main` and on pull requests — the
+code is verified on GitHub even without a deployment.
 
 Requires Node.js ≥ 20.9 (Next.js 16). Deploys on Vercel (every push to
 `main` redeploys). Production needs these environment variables (see
@@ -72,6 +85,32 @@ origin must be added as a trusted domain in Neon Auth, and Google sign-in
 needs your own Google OAuth credentials for production (Neon's shared keys
 are development-only).
 
+## Environment variables
+
+Names only — values live in Vercel (Production + Preview), never in git:
+
+| Variable | Used for |
+|---|---|
+| `DATABASE_URL` | Neon Postgres (profile, progress, review/bookmarks) |
+| `NEON_AUTH_BASE_URL` | Neon Auth (Managed Better Auth) endpoint |
+| `NEON_AUTH_COOKIE_SECRET` | Session cookie signing secret |
+
+Copy `.env.example` to `.env.local` for local development with real values;
+without them the public pages and build still work, sign-in/sync do not.
+
+## Launch checklist
+
+- [ ] Add the production origin (e.g. `https://ai-teacher-lyart.vercel.app`)
+      as a **trusted domain** in Neon Auth, or sign-in fails with
+      "Invalid origin".
+- [ ] Replace Neon's shared Google keys (development only) with your own
+      Google OAuth credentials in Neon Auth.
+- [ ] Decide on a custom domain and update `metadataBase`, sitemap and
+      robots URLs to match.
+- [ ] Review `/privacy` and `/terms` (minors/parental consent: digital
+      consent age is 14 in Italy, 16 in Germany) and add a contact address.
+- [ ] Verify email delivery for sign-up verification / password reset.
+
 ## Project structure
 
 ```
@@ -80,9 +119,13 @@ src/
                   auth + progress API routes
   proxy.ts        Route protection (only /app requires an account)
   components/     Landing, LoginForm, App (Advanced path), BasePath (Base
-                  path), Explainer + scenes/ (step animations), labs/ (22 labs)
+                  path), Review (flashcards), Profile (stats/certificates),
+                  Search (both paths), Explainer + scenes/ (step animations),
+                  labs/ (22 labs)
   lib/            auth/ (Neon Auth server+client), db.ts (Neon Postgres),
-                  sim.ts + labs/ (pure simulation engines, unit-tested)
+                  sim.ts + labs/ (pure simulation engines, unit-tested),
+                  review.ts / stats.ts / extras.ts (spaced repetition,
+                  statistics, synced bookmarks/review state)
   data/
     types.ts      Content schema (Concept, Quiz, ...)
     i18n.ts       Advanced-path UI strings EN/IT/DE
@@ -102,6 +145,8 @@ changes needed.
 - [x] Advanced: 100 concepts × 3 languages, 22 lab challenges, animations 100/100
 - [x] Public landing, Base path (20 lessons), Neon Auth login, path choice,
       account progress sync
+- [x] Review flashcards, profile/statistics/certificates, bookmarks,
+      cross-path search, PWA/SEO, GitHub Actions CI
 - [ ] Custom domain + own Google OAuth credentials for production
 - [ ] Per-concept pages with shareable URLs (`/en/mcp-servers`, …) for SEO
 - [ ] Class leaderboards, teacher mode: assign chapters, printable worksheets

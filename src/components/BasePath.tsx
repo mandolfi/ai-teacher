@@ -722,14 +722,21 @@ const LAB_COMPONENTS: Record<string, (props: LabProps) => React.ReactNode> = {
 
 type View = { kind: "map" } | { kind: "step"; index: number };
 
-export default function BasePath({ lang, completed, xpMap, award, exploreAll }: {
+export default function BasePath({ lang, completed, xpMap, award, exploreAll, openIndex, bookmarks, onToggleBookmark }: {
   lang: Lang;
   completed: Set<string>;
   xpMap: Record<string, number>;
   award: (key: string, xp: number) => void;
   exploreAll: boolean;
+  openIndex?: number | null;
+  bookmarks?: ReadonlySet<string>;
+  onToggleBookmark?: (key: string) => void;
 }) {
-  const [view, setView] = useState<View>({ kind: "map" });
+  const [view, setView] = useState<View>(
+    openIndex != null && openIndex >= 0 && openIndex < BASE_PATH.length
+      ? { kind: "step", index: openIndex }
+      : { kind: "map" },
+  );
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, [view]);
 
@@ -751,9 +758,22 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll }: 
     const goNext = () => setView({ kind: "step", index: view.index + 1 });
     const goBack = () => setView({ kind: "map" });
 
+    const bookmarkBar = onToggleBookmark ? (
+      <p style={{ textAlign: "right", margin: "0 0 8px" }}>
+        <button type="button" className="btn small" aria-pressed={bookmarks?.has(key) ?? false}
+          onClick={() => onToggleBookmark(key)}>
+          {bookmarks?.has(key)
+            ? `⭐ ${L("Bookmarked", "Salvato", "Gespeichert")[lang]}`
+            : `☆ ${L("Bookmark", "Segnalibro", "Lesezeichen")[lang]}`}
+        </button>
+      </p>
+    ) : null;
+
     if (step.kind === "lesson") {
       const lesson = baseLessonById(step.id)!;
       return (
+        <>
+        {bookmarkBar}
         <LessonView
           key={lesson.id}
           lesson={lesson}
@@ -766,12 +786,15 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll }: 
           onNext={goNext}
           hasNext={hasNext}
         />
+        </>
       );
     }
 
     const meta = baseLabById(step.id)!;
     const Lab = LAB_COMPONENTS[meta.id];
     return (
+      <>
+      {bookmarkBar}
       <article className="step-view">
         <button type="button" className="btn ghost" onClick={goBack}>{UI.back[lang]}</button>
         <h1>{meta.icon} {meta.title[lang]}</h1>
@@ -796,6 +819,7 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll }: 
           )}
         </div>
       </article>
+      </>
     );
   }
 

@@ -5,7 +5,7 @@
  * flagship bespoke scenes in Explainer.tsx). Chapter scene data is
  * loaded on demand so it stays out of the initial bundle.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import type { Lang } from "../../data/types";
 import SceneViz from "./SceneViz";
 import { L, type Scene, type SceneMap } from "./types";
@@ -63,8 +63,21 @@ export default function ScenePlayer({ conceptId, chapter, lang }: {
   const current = scene.steps[Math.min(step, last)];
   const go = (s: number) => { setPlaying(false); setStep(Math.max(0, Math.min(last, s))); };
 
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); go(step + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(step - 1); }
+    else if (e.key === "Home") { e.preventDefault(); go(0); }
+    else if (e.key === " " && e.target === e.currentTarget) {
+      e.preventDefault();
+      if (!playing && step >= last) setStep(0);
+      setPlaying(!playing);
+    }
+  };
+
   return (
-    <div className="step-player">
+    <div className="step-player" tabIndex={0} role="region"
+      aria-label={`${UI.step[lang]} ${step + 1}/${scene.steps.length}`}
+      onKeyDown={onKeyDown}>
       <SceneViz viz={current.viz} lang={lang} />
       {current.stats && (
         <div className="stat-row" style={{ justifyContent: "center" }}>

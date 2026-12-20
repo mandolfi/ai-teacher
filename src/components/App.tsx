@@ -8,6 +8,12 @@ import { CONCEPT_LAB, LABS, LAB_BY_ID } from "../data/labs";
 import { LANGS, UI } from "../data/i18n";
 import type { LabProps } from "./labs/shared";
 import { authClient } from "../lib/auth/client";
+import {
+  activeBookmarks, EMPTY_EXTRAS, markActive, mergeExtras, sanitizeExtras,
+  type Extras,
+} from "../lib/extras";
+import { gradeCard } from "../lib/review";
+import { BASE_PATH, baseStepKey } from "../data/base";
 
 /**
  * Labs ARE the chapter-end challenges. Every lab, the flagship explainer
@@ -44,6 +50,18 @@ const LAB_COMPONENTS: Record<string, ComponentType<LabProps>> = {
 };
 
 const Explainer = dynamic(() => import("./Explainer"), { ssr: false, loading });
+const Review = dynamic(() => import("./Review"), { ssr: false, loading });
+const Profile = dynamic(() => import("./Profile"), { ssr: false, loading });
+const Search = dynamic(() => import("./Search"), { ssr: false, loading });
+
+const EXTRA_TEXT = {
+  en: { review: "Review", profile: "Profile & stats", bookmark: "Bookmark", bookmarked: "Bookmarked",
+    all: "All", done: "Done", todo: "To do", marked: "Bookmarked" },
+  it: { review: "Ripasso", profile: "Profilo e statistiche", bookmark: "Segnalibro", bookmarked: "Salvato",
+    all: "Tutto", done: "Completate", todo: "Da fare", marked: "Segnalibri" },
+  de: { review: "Wiederholung", profile: "Profil & Statistiken", bookmark: "Lesezeichen", bookmarked: "Gespeichert",
+    all: "Alle", done: "Fertig", todo: "Offen", marked: "Lesezeichen" },
+} as const;
 const BasePath = dynamic(() => import("./BasePath"), { ssr: false, loading });
 
 export type PathChoice = "base" | "advanced";
@@ -82,6 +100,7 @@ interface SavedState {
   completed: string[];
   xp: Record<string, number>;
   path?: PathChoice | null;
+  extras?: Extras;
 }
 
 /** Old questionnaire-challenge keys -> new lab-challenge keys. */
@@ -102,7 +121,8 @@ function migrate(saved: SavedState): SavedState {
     const k = KEY_MIGRATION[key] ?? key;
     xp[k] = Math.max(xp[k] ?? 0, value);
   }
-  return { lang: saved.lang, completed: [...completed], xp, path: saved.path ?? null };
+  return { lang: saved.lang, completed: [...completed], xp, path: saved.path ?? null,
+    extras: sanitizeExtras(saved.extras) };
 }
 
 function loadSaved(): SavedState {
@@ -113,7 +133,7 @@ function loadSaved(): SavedState {
       if (parsed && Array.isArray(parsed.completed)) return migrate(parsed);
     }
   } catch { /* ignore */ }
-  return { lang: "en", completed: [], xp: {}, path: null };
+  return { lang: "en", completed: [], xp: {}, path: null, extras: EMPTY_EXTRAS };
 }
 
 export default function App() {
@@ -121,7 +141,12 @@ export default function App() {
   const [completed, setCompleted] = useState<string[]>([]);
   const [xpMap, setXpMap] = useState<Record<string, number>>({});
   const [exploreAll, setExploreAll] = useState(false);
-  const [view, setView] = useState<{ type: "map" } | { type: "step"; index: number }>({ type: "map" });
+  const [view, setView] = useState<
+    { type: "map" } | { type: "step"; index: number } | { type: "review" } | { type: "profile" }
+  >({ type: "map" });
+  const [extras, setExtras] = useState<Extras>(EMPTY_EXTRAS);
+  const [filter, setFilter] = useState<"all" | "done" | "todo" | "marked">("all");
+  const [baseOpenIndex, setBaseOpenIndex] = useState<number | null>(null);
   const [query, setQuery] = useState("");
   const [confetti, setConfetti] = useState(0);
   const [hydrated, setHydrated] = useState(false);
@@ -138,6 +163,7 @@ export default function App() {
     setCompleted(saved.completed);
     setXpMap(saved.xp ?? {});
     setPathChoice(saved.path ?? null);
+    setExtras(saved.extras ?? EMPTY_EXTRAS);
     setHydrated(true);
     // First login: merge any localStorage progress into the Neon account
     // (union of completed steps, max XP per step), then keep syncing.
@@ -152,6 +178,9 @@ export default function App() {
         for (const [k, v] of Object.entries(saved.xp ?? {})) mergedXp[k] = Math.max(mergedXp[k] ?? 0, v as number);
         const chosenPath: PathChoice | null = data.profile?.path ?? saved.path ?? null;
         const chosenLang: Lang = data.profile?.lang ?? saved.lang ?? "en";
+        const mergedExtras = mergeExtras(
+          sanitizeExtras(data.extras), saved.extras ?? EMPTY_EXTRAS);
+        setExtras(mergedExtras);
         setCompleted(mergedCompleted);
         setXpMap(mergedXp);
         setPathChoice(chosenPath);
@@ -160,7 +189,7 @@ export default function App() {
         const post = await fetch("/api/progress", {
           method: "POST", credentials: "same-origin",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ path: chosenPath, lang: chosenLang, completed: mergedCompleted, xp: mergedXp }),
+          body: JSON.stringify({ path: chosenPath, lang: chosenLang, completed: mergedCompleted, xp: mergedXp, extras: mergedExtras }),
         });
         setSyncState(post.ok ? "synced" : "offline");
       } catch {
@@ -174,10 +203,10 @@ export default function App() {
 
   useEffect(() => {
     if (!hydrated) return;
-    const state: SavedState = { lang, completed, xp: xpMap, path: pathChoice };
+    const state: SavedState = { lang, completed, xp: xpMap, path: pathChoice, extras };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
     document.documentElement.lang = lang;
-  }, [lang, completed, xpMap, pathChoice, hydrated]);
+  }, [lang, completed, xpMap, pathChoice, extras, hydrated]);
 
   useEffect(() => {
     if (!profileLoaded || !syncReady.current) return;
@@ -186,12 +215,12 @@ export default function App() {
       fetch("/api/progress", {
         method: "POST", credentials: "same-origin",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ path: pathChoice, lang, completed, xp: xpMap }),
+        body: JSON.stringify({ path: pathChoice, lang, completed, xp: xpMap, extras }),
       }).then((r) => setSyncState(r.ok ? "synced" : "offline"))
         .catch(() => setSyncState("offline"));
     }, 700);
     return () => clearTimeout(id);
-  }, [lang, completed, xpMap, pathChoice, profileLoaded]);
+  }, [lang, completed, xpMap, pathChoice, extras, profileLoaded]);
 
   const t = UI[lang];
   const completedSet = useMemo(() => new Set(completed), [completed]);
@@ -208,6 +237,7 @@ export default function App() {
     index <= (firstIncomplete === -1 ? PATH.length : firstIncomplete);
 
   const awardKey = (key: string, xp: number) => {
+    setExtras((e) => markActive(e, new Date()));
     if (completedSet.has(key)) return;
     setCompleted((c) => [...c, key]);
     setXpMap((m) => ({ ...m, [key]: Math.max(m[key] ?? 0, xp) }));
@@ -215,6 +245,43 @@ export default function App() {
     setTimeout(() => setConfetti(0), 2200);
   };
   const award = (step: PathStep, xp: number) => awardKey(stepKey(step), xp);
+
+  const bookmarks = useMemo(() => activeBookmarks(extras), [extras]);
+
+  const toggleBookmark = (key: string) => {
+    const now = Date.now();
+    setExtras((e) => ({
+      ...e,
+      bookmarks: {
+        ...e.bookmarks,
+        [key]: bookmarks.has(key) ? { at: 0, updated: now } : { at: now, updated: now },
+      },
+    }));
+  };
+
+  const gradeReview = (cardId: string, known: boolean) => {
+    setExtras((e) => markActive({
+      ...e,
+      review: { ...e.review, [cardId]: gradeCard(e.review[cardId], known, Date.now()) },
+    }, new Date()));
+  };
+
+  /** Open any step by key (search results, bookmarks), switching path if needed. */
+  const openKey = (key: string) => {
+    if (key.startsWith("base-")) {
+      const index = BASE_PATH.findIndex((s) => baseStepKey(s) === key);
+      setPathChoice("base");
+      setBaseOpenIndex(index >= 0 ? index : null);
+      setView({ type: "map" });
+      return;
+    }
+    const index = PATH.findIndex((s) => stepKey(s) === key);
+    if (index >= 0) {
+      setPathChoice("advanced");
+      setExploreAll(true);
+      openStep(index);
+    }
+  };
 
   const resetCurrentPath = () => {
     const isBaseKey = (k: string) => k.startsWith("base-");
@@ -346,6 +413,15 @@ export default function App() {
             </button>
           </div>
         </main>
+      ) : view.type === "review" ? (
+        <Review lang={lang} completed={completedSet} extras={extras}
+          onGrade={gradeReview} onBack={() => setView({ type: "map" })} />
+      ) : view.type === "profile" ? (
+        <Profile lang={lang}
+          userName={user?.name || user?.email || CHOOSER[lang].profile}
+          completed={completedSet} xpMap={xpMap} extras={extras}
+          badges={badges.map((b) => ({ icon: b.icon, name: t.badgeNames[b.id], earned: b.earned }))}
+          onBack={() => setView({ type: "map" })} onOpenKey={openKey} />
       ) : pathChoice === "base" ? (
         <main>
           <section className="hero">
@@ -355,9 +431,18 @@ export default function App() {
                 <input type="checkbox" checked={exploreAll} onChange={(e) => setExploreAll(e.target.checked)} />
                 <span><strong>{t.exploreAll}</strong><small>{t.exploreHint}</small></span>
               </label>
+              <button type="button" className="btn" onClick={() => setView({ type: "review" })}>
+                🃏 {EXTRA_TEXT[lang].review}
+              </button>
+              <button type="button" className="btn" onClick={() => setView({ type: "profile" })}>
+                👤 {EXTRA_TEXT[lang].profile}
+              </button>
             </div>
           </section>
-          <BasePath lang={lang} completed={completedSet} xpMap={xpMap} award={awardKey} exploreAll={exploreAll} />
+          <BasePath key={baseOpenIndex ?? "map"} lang={lang} completed={completedSet}
+            xpMap={xpMap} award={awardKey} exploreAll={exploreAll}
+            openIndex={baseOpenIndex} bookmarks={bookmarks}
+            onToggleBookmark={toggleBookmark} />
           <footer className="footer">
             <p>{t.footer}</p>
             <button className="btn ghost" onClick={() => {
@@ -380,6 +465,12 @@ export default function App() {
                 <input type="checkbox" checked={exploreAll} onChange={(e) => setExploreAll(e.target.checked)} />
                 <span><strong>{t.exploreAll}</strong><small>{t.exploreHint}</small></span>
               </label>
+              <button type="button" className="btn" onClick={() => setView({ type: "review" })}>
+                🃏 {EXTRA_TEXT[lang].review}
+              </button>
+              <button type="button" className="btn" onClick={() => setView({ type: "profile" })}>
+                👤 {EXTRA_TEXT[lang].profile}
+              </button>
             </div>
             <div className="progress-wrap" aria-label={t.progress}>
               <div className="progress-bar"><div style={{ width: `${progressPct}%` }} /></div>
@@ -394,15 +485,38 @@ export default function App() {
               ))}
             </div>
             <input className="search" type="search" value={query}
-              placeholder={t.searchPlaceholder}
+              placeholder={t.searchPlaceholder} aria-label={t.searchPlaceholder}
               onChange={(e) => setQuery(e.target.value)} />
+            <div className="chip-row" role="group" aria-label={EXTRA_TEXT[lang].all}>
+              {(["all", "done", "todo", "marked"] as const).map((f) => (
+                <button key={f} type="button" aria-pressed={filter === f}
+                  className={`chip ${filter === f ? "selected" : ""}`}
+                  onClick={() => setFilter(f)}>
+                  {f === "all" ? EXTRA_TEXT[lang].all
+                    : f === "done" ? `✅ ${EXTRA_TEXT[lang].done}`
+                    : f === "todo" ? `⏳ ${EXTRA_TEXT[lang].todo}`
+                    : `🔖 ${EXTRA_TEXT[lang].marked}`}
+                </button>
+              ))}
+            </div>
           </section>
+
+          {query.trim() && (
+            <Search lang={lang} query={query} completed={completedSet} onOpenKey={openKey} />
+          )}
 
           {t.chapters.map((chapterName, chapterIdx) => {
             const steps = PATH
               .map((step, index) => ({ step, index }))
               .filter(({ step }) => stepChapter(step) === chapterIdx)
-              .filter(({ step }) => matches(step));
+              .filter(({ step }) => matches(step))
+              .filter(({ step }) => {
+                const key = stepKey(step);
+                if (filter === "done") return completedSet.has(key);
+                if (filter === "todo") return !completedSet.has(key);
+                if (filter === "marked") return bookmarks.has(key);
+                return true;
+              });
             if (steps.length === 0) return null;
             return (
               <section key={chapterIdx} className="chapter">
@@ -456,13 +570,15 @@ export default function App() {
           onBack={() => setView({ type: "map" })}
           onNext={() => openStep(view.index + 1)}
           onOpenLab={openLabChallenge}
+          bookmarked={bookmarks.has(stepKey(PATH[view.index]))}
+          onToggleBookmark={() => toggleBookmark(stepKey(PATH[view.index]))}
         />
       )}
     </div>
   );
 }
 
-function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab }: {
+function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab, bookmarked, onToggleBookmark }: {
   step: PathStep;
   lang: Lang;
   alreadyDone: boolean;
@@ -471,6 +587,8 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
   onBack: () => void;
   onNext: () => void;
   onOpenLab: (labId: string) => void;
+  bookmarked: boolean;
+  onToggleBookmark: () => void;
 }) {
   const t = UI[lang];
   const [justEarned, setJustEarned] = useState<number | null>(null);
@@ -486,7 +604,13 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
 
   return (
     <main className="step-view">
-      <button className="btn ghost" onClick={onBack}>← {t.backToMap}</button>
+      <div className="button-row" style={{ justifyContent: "space-between" }}>
+        <button className="btn ghost" onClick={onBack}>← {t.backToMap}</button>
+        <button type="button" className="btn small" aria-pressed={bookmarked}
+          onClick={onToggleBookmark}>
+          {bookmarked ? `⭐ ${EXTRA_TEXT[lang].bookmarked}` : `☆ ${EXTRA_TEXT[lang].bookmark}`}
+        </button>
+      </div>
       <h1>{lab ? `${lab.icon} ` : ""}{title}</h1>
       {lab && <p className="lesson-meta">🧪 {t.challenge} · {t.chapter} {lab.chapter + 1} · {lab.xp} XP</p>}
       {step.kind === "lesson"

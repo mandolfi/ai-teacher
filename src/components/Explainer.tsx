@@ -13,7 +13,7 @@
  * turn run the pure engines in src/lib/sim.ts — the captions quote the same
  * values the visuals show.
  */
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { Lang } from "../data/types";
 import { clamp } from "../lib/sim";
 import {
@@ -118,8 +118,19 @@ function StepPlayer({ steps, lang }: { steps: Step[]; lang: Lang }) {
     setPlaying(!playing);
   };
 
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); go(step + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); go(step - 1); }
+    else if (e.key === "Home") { e.preventDefault(); go(0); }
+    else if (e.key === " " && e.target === e.currentTarget) {
+      e.preventDefault(); togglePlay();
+    }
+  };
+
   return (
-    <div className="step-player">
+    <div className="step-player" tabIndex={0} role="region"
+      aria-label={`${PLAYER_UI.step[lang]} ${step + 1}/${steps.length}`}
+      onKeyDown={onKeyDown}>
       {steps[step].body}
       <p className="step-caption" aria-live="polite">
         <strong>{PLAYER_UI.step[lang]} {step + 1}/{steps.length}.</strong>{" "}

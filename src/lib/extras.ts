@@ -1,0 +1,132 @@
+/**
+ * Extra per-user state that syncs alongside progress: spaced-repetition
+ * card states, bookmarks and the user's own active days (for the streak).
+ * Stored in the `extras` jsonb column of ai_teacher_profiles and merged
+ * so two devices never lose each other's data:
+ *  - review cards: per card, the entry with the newer `updated` wins
+ *  - bookmarks: union, except removals recorded as tombstones with a
+ *    timestamp newer than the bookmark itself
+ *  - activity days: union of YYYY-MM-DD strings (capped)
+ * Pure functions only — unit-tested in scripts/test-review-stats.mjs.
+ */
+
+export interface CardState {
+  /** Leitner box 0..5 */
+  box: number;
+  /** next due date, epoch ms */
+  due: number;
+  /** last graded, epoch ms (merge tie-breaker) */
+  updated: number;
+}
+
+export interface BookmarkState {
+  /** epoch ms when bookmarked; 0 = removed (tombstone) */
+  at: number;
+  updated: number;
+}
+
+export interface Extras {
+  review: Record<string, CardState>;
+  bookmarks: Record<string, BookmarkState>;
+  activityDays: string[];
+}
+
+export const EMPTY_EXTRAS: Extras = { review: {}, bookmarks: {}, activityDays: [] };
+
+const MAX_CARDS = 2000;
+const MAX_BOOKMARKS = 1000;
+const MAX_DAYS = 400;
+const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:_./-]*$/;
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return Boolean(v) && typeof v === "object" && !Array.isArray(v);
+}
+
+function num(v: unknown, min: number, max: number): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= min && v <= max
+    ? v
+    : null;
+}
+
+/** Validate untrusted extras (client body or DB row); drops anything odd. */
+export function sanitizeExtras(value: unknown): Extras {
+  const out: Extras = { review: {}, bookmarks: {}, activityDays: [] };
+  if (!isRecord(value)) return out;
+
+  if (isRecord(value.review)) {
+    for (const [key, raw] of Object.entries(value.review)) {
+      if (Object.keys(out.review).length >= MAX_CARDS) break;
+      if (key.length > 128 || !KEY_PATTERN.test(key) || !isRecord(raw)) continue;
+      const box = num(raw.box, 0, 5);
+      const due = num(raw.due, 0, 4102444800000); // <= year 2100
+      const updated = num(raw.updated, 0, 4102444800000);
+      if (box === null || due === null || updated === null) continue;
+      out.review[key] = { box: Math.floor(box), due, updated };
+    }
+  }
+
+  if (isRecord(value.bookmarks)) {
+    for (const [key, raw] of Object.entries(value.bookmarks)) {
+      if (Object.keys(out.bookmarks).length >= MAX_BOOKMARKS) break;
+      if (key.length > 128 || !KEY_PATTERN.test(key) || !isRecord(raw)) continue;
+      const at = num(raw.at, 0, 4102444800000);
+      const updated = num(raw.updated, 0, 4102444800000);
+      if (at === null || updated === null) continue;
+      out.bookmarks[key] = { at, updated };
+    }
+  }
+
+  if (Array.isArray(value.activityDays)) {
+    const days = new Set<string>();
+    for (const d of value.activityDays) {
+      if (typeof d === "string" && DAY_PATTERN.test(d)) days.add(d);
+    }
+    out.activityDays = [...days].sort().slice(-MAX_DAYS);
+  }
+
+  return out;
+}
+
+/** Merge two extras states without losing data from either side. */
+export function mergeExtras(a: Extras, b: Extras): Extras {
+  const review: Record<string, CardState> = { ...a.review };
+  for (const [key, card] of Object.entries(b.review)) {
+    const cur = review[key];
+    if (!cur || card.updated >= cur.updated) review[key] = card;
+  }
+  const bookmarks: Record<string, BookmarkState> = { ...a.bookmarks };
+  for (const [key, mark] of Object.entries(b.bookmarks)) {
+    const cur = bookmarks[key];
+    if (!cur || mark.updated >= cur.updated) bookmarks[key] = mark;
+  }
+  const activityDays = [...new Set([...a.activityDays, ...b.activityDays])]
+    .sort()
+    .slice(-MAX_DAYS);
+  return { review, bookmarks, activityDays };
+}
+
+/** Keys currently bookmarked (tombstones excluded). */
+export function activeBookmarks(extras: Extras): Set<string> {
+  return new Set(
+    Object.entries(extras.bookmarks)
+      .filter(([, m]) => m.at > 0)
+      .map(([key]) => key),
+  );
+}
+
+/** Local YYYY-MM-DD for a Date (user's own timezone, no tracking). */
+export function dayKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Return extras with today marked active (no-op if already present). */
+export function markActive(extras: Extras, date: Date): Extras {
+  const key = dayKey(date);
+  if (extras.activityDays.includes(key)) return extras;
+  return {
+    ...extras,
+    activityDays: [...extras.activityDays, key].sort().slice(-MAX_DAYS),
+  };
+}

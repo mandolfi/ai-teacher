@@ -39,6 +39,11 @@ export function ensureSchema(db: Sql): Promise<void> {
           updated_at timestamptz NOT NULL DEFAULT now()
         )
       `;
+      // Review cards, bookmarks, active days (see src/lib/extras.ts).
+      await db`
+        ALTER TABLE ai_teacher_profiles
+        ADD COLUMN IF NOT EXISTS extras jsonb NOT NULL DEFAULT '{}'::jsonb
+      `;
     })().catch((err) => {
       schemaReady = null;
       throw err;

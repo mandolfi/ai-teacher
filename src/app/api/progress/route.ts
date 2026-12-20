@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser, type SessionUser } from "@/lib/auth/server";
 import { ensureSchema, sql, type Sql } from "@/lib/db";
+import { mergeExtras, sanitizeExtras, type Extras } from "@/lib/extras";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ interface ProfileRow {
   lang: string | null;
   completed: unknown;
   xp: unknown;
+  extras?: unknown;
 }
 
 function fail(status: number, error: string) {
@@ -85,6 +87,7 @@ function toResponse(user: SessionUser, row: ProfileRow) {
     profile: path ? { path, lang } : null,
     completed: sanitizeCompleted(row.completed),
     xp: sanitizeXp(row.xp),
+    extras: sanitizeExtras(row.extras),
   });
 }
 
@@ -99,7 +102,7 @@ async function loadOrCreateProfile(
     ON CONFLICT (user_id) DO UPDATE SET
       email = COALESCE(EXCLUDED.email, ai_teacher_profiles.email),
       name  = COALESCE(EXCLUDED.name, ai_teacher_profiles.name)
-    RETURNING path, lang, completed, xp
+    RETURNING path, lang, completed, xp, extras
   `) as ProfileRow[];
   return rows[0];
 }
@@ -122,6 +125,7 @@ interface ProgressUpdate {
   lang?: Lang;
   completed?: string[];
   xp?: Record<string, number>;
+  extras?: Extras;
   resetPath?: LearningPath;
 }
 
@@ -167,6 +171,12 @@ function parseUpdate(body: unknown): ProgressUpdate | null {
     }
     update.xp = xp;
   }
+  if ("extras" in b) {
+    if (!b.extras || typeof b.extras !== "object" || Array.isArray(b.extras)) {
+      return null;
+    }
+    update.extras = sanitizeExtras(b.extras);
+  }
   return update;
 }
 
@@ -201,6 +211,7 @@ export async function POST(request: Request) {
 
     let completed = sanitizeCompleted(row.completed);
     let xp = sanitizeXp(row.xp);
+    let extras = sanitizeExtras(row.extras);
 
     if (update.resetPath) {
       const reset = update.resetPath;
@@ -217,6 +228,7 @@ export async function POST(request: Request) {
         xp[key] = Math.max(xp[key] ?? 0, v);
       }
     }
+    if (update.extras) extras = mergeExtras(extras, update.extras);
     if (completed.length > MAX_KEYS || Object.keys(xp).length > MAX_KEYS) {
       return fail(400, "invalid_request");
     }
@@ -241,12 +253,13 @@ export async function POST(request: Request) {
         lang = ${nextLang},
         completed = ${JSON.stringify(completed)}::jsonb,
         xp = ${JSON.stringify(xp)}::jsonb,
+        extras = ${JSON.stringify(extras)}::jsonb,
         updated_at = now()
       WHERE user_id = ${user.id}
-      RETURNING path, lang, completed, xp
+      RETURNING path, lang, completed, xp, extras
     `) as ProfileRow[];
 
-    return toResponse(user, rows[0] ?? { ...row, path: nextPath, lang: nextLang, completed, xp });
+    return toResponse(user, rows[0] ?? { ...row, path: nextPath, lang: nextLang, completed, xp, extras });
   } catch {
     return fail(500, "internal_error");
   }
