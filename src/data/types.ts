@@ -41,8 +41,6 @@ export interface Concept {
   text: Record<Lang, ConceptText>;
 }
 
-export type ChallengeId = "data-lab" | "knn" | "tree" | "neural" | "agent" | "final";
-
 export type PathStep =
   | { kind: "lesson"; conceptId: string }
-  | { kind: "challenge"; challengeId: ChallengeId };
+  | { kind: "lab"; labId: string };

@@ -22,22 +22,21 @@ guardrails and the EU AI Act.
   9. Perception & Applications
   10. Safety, Ethics & Deployment (incl. the EU AI Act)
 - Every lesson: the key idea, a real-world example, how it works in 3 steps,
-  a common misconception, **3 things to take away**, an animated SVG and a
-  mini-quiz with feedback. Flagship concepts (backpropagation, gradient
-  descent, CNNs, attention/Transformers, tokenization, embeddings, diffusion)
-  get **step-by-step explainer animations** with real numbers: play, pause,
-  step forward/back, narrated captions in all three languages.
-- **6 interactive labs** — real simulations computed in your browser, not
-  quizzes: train a neural network live (XOR/circles/spiral, decision boundary,
-  overfitting), gradient descent in a loss valley (converge, zigzag or
-  diverge), a KNN playground (drag the query point, scaling on/off), a CNN
-  convolution lab (slide a kernel, see every multiplication), an attention
-  explorer (real Q/K/V math, causal mask), and an agent simulator
-  (MCP tools, prompt injection, harness guardrails with real consequences).
-- **6 no-code challenge levels**: build a training set (Data Lab), classify
-  with KNN, build a decision tree, design a neural network, design an agent
-  with MCP servers + harness guardrails, and a final boss on attention,
-  prompts and fact-checking.
+  a common misconception, **3 things to take away**, a mini-quiz with
+  feedback, and a **step-by-step explainer animation** with concrete values:
+  play, pause, step forward/back, narrated captions in all three languages —
+  for **all 100 concepts**.
+- **22 lab-challenges close the chapters** — the labs *are* the chapter
+  challenges: after each chapter's 10 lessons, one or more interactive
+  simulations with a measurable goal, XP and unlocking. Real computation in
+  your browser, not quizzes: build a dataset (leakage, balance, metrics),
+  overfitting curves, Q-learning in a gridworld, KNN, k-means, decision
+  trees, regression, PCA, gradient descent, train a neural network live,
+  RNN memory, diffusion denoising, attention Q/K/V, sampling temperature,
+  tokenization + embeddings, an agent simulator (MCP tools, prompt
+  injection, harness guardrails), multi-agent orchestration, a RAG pipeline,
+  confusion-matrix thresholds, CNN convolution, fairness metrics, and a final
+  safe-AI simulation.
 - **Gamification**: XP (with first-try bonus), levels, badges, sequential
   unlocking, an "Explore everything" mode for free review, and concept search.
 - Progress is saved in the browser (`localStorage`) — no account, no tracking.
@@ -49,7 +48,8 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build    # production build
 npm start        # serve the production build
-node scripts/test-sim.mjs   # verify the lab simulation engines
+for f in scripts/test-*.mjs; do node $f; done  # verify simulation engines
+node scripts/validate-scenes.mjs  # verify 100/100 animation coverage
 ```
 
 Requires Node.js ≥ 18.18. The site is a static-friendly Next.js app and

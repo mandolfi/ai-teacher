@@ -1,4 +1,5 @@
 import type { Concept, PathStep } from "../types";
+import { LABS_BY_CHAPTER } from "../labs";
 import { CH01 } from "./ch01";
 import { CH02 } from "./ch02";
 import { CH03 } from "./ch03";
@@ -24,31 +25,21 @@ export const CONCEPT_BY_ID: Record<string, Concept> = Object.fromEntries(
 );
 
 /**
- * The journey: 100 lessons + 6 challenge levels.
- * Challenges sit after the chapters they exercise:
- * data lab (ch.1), KNN + decision tree (ch.3), neural network (ch.4),
- * agent design (ch.7), final boss (ch.10).
+ * The journey: 100 lessons + the interactive lab challenges that close
+ * each chapter (the labs ARE the chapter-end challenges; there is no
+ * separate Labs section and no questionnaire challenges).
  */
-const CHALLENGE_AFTER: Record<number, PathStep[]> = {
-  0: [{ kind: "challenge", challengeId: "data-lab" }],
-  2: [
-    { kind: "challenge", challengeId: "knn" },
-    { kind: "challenge", challengeId: "tree" },
-  ],
-  3: [{ kind: "challenge", challengeId: "neural" }],
-  6: [{ kind: "challenge", challengeId: "agent" }],
-  9: [{ kind: "challenge", challengeId: "final" }],
-};
-
 export const PATH: PathStep[] = CONCEPTS.flatMap((concept, i) => {
   const steps: PathStep[] = [{ kind: "lesson", conceptId: concept.id }];
   const isLastOfChapter = i === CONCEPTS.length - 1 || CONCEPTS[i + 1].chapter !== concept.chapter;
-  if (isLastOfChapter && CHALLENGE_AFTER[concept.chapter]) {
-    steps.push(...CHALLENGE_AFTER[concept.chapter]);
+  if (isLastOfChapter) {
+    for (const lab of LABS_BY_CHAPTER[concept.chapter] ?? []) {
+      steps.push({ kind: "lab", labId: lab.id });
+    }
   }
   return steps;
 });
 
 export function stepKey(step: PathStep): string {
-  return step.kind === "lesson" ? `lesson:${step.conceptId}` : `challenge:${step.challengeId}`;
+  return step.kind === "lesson" ? `lesson:${step.conceptId}` : `lab:${step.labId}`;
 }
