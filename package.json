@@ -1,1 +1,28 @@
-{"dependencies":{"next":"^15.5.0","react":"^19.1.0","react-dom":"^19.1.0"},"description":"AI Teacher — free interactive lessons explaining AI concepts in simple language (EN/IT/DE)","devDependencies":{"@types/node":"^22.0.0","@types/react":"^19.1.0","@types/react-dom":"^19.1.0","typescript":"^5.9.0"},"engines":{"node":">=18.18"},"name":"ai-teacher","private":true,"scripts":{"build":"next build","dev":"next dev","lint":"next lint","start":"next start"},"version":"0.1.0"}
+{
+  "dependencies": {
+    "@neon/auth": "^0.9.0",
+    "@neondatabase/serverless": "^1.2.2",
+    "next": "^16.5.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "description": "AI Teacher \u2014 free interactive AI lessons, Base and Advanced paths, EN/IT/DE",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "name": "ai-teacher",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "lint": "next lint",
+    "start": "next start"
+  },
+  "version": "0.2.0"
+}

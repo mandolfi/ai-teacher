@@ -7,6 +7,7 @@ import { CONCEPT_BY_ID, CONCEPTS, PATH, stepKey } from "../data/concepts";
 import { CONCEPT_LAB, LABS, LAB_BY_ID } from "../data/labs";
 import { LANGS, UI } from "../data/i18n";
 import type { LabProps } from "./labs/shared";
+import { authClient } from "../lib/auth/client";
 
 /**
  * Labs ARE the chapter-end challenges. Every lab, the flagship explainer
@@ -43,6 +44,29 @@ const LAB_COMPONENTS: Record<string, ComponentType<LabProps>> = {
 };
 
 const Explainer = dynamic(() => import("./Explainer"), { ssr: false, loading });
+const BasePath = dynamic(() => import("./BasePath"), { ssr: false, loading });
+
+export type PathChoice = "base" | "advanced";
+const CHOOSER = {
+  en: { title: "Choose your path", sub: "You can switch later from your profile. Progress is saved on your account and syncs across devices.",
+    base: "Base path", baseDesc: "20 simple lessons for middle-school students, easy lab challenges at the end of each chapter.",
+    adv: "Advanced path", advDesc: "100 concepts for final-year students, 22 hands-on lab challenges: agents, MCP, RAG and more.",
+    choose: "Start this path", loading: "Loading your account…", profile: "Profile", logout: "Log out",
+    synced: "Progress saved on your account", syncing: "Saving…", offline: "Saved on this device (account sync unavailable)",
+    switchPath: "Path", baseShort: "Base", advShort: "Advanced" },
+  it: { title: "Scegli il tuo percorso", sub: "Puoi cambiare in seguito dal profilo. I progressi sono salvati sul tuo account e sincronizzati tra dispositivi.",
+    base: "Percorso Base", baseDesc: "20 lezioni semplici per ragazzi delle medie, challenge-laboratorio facili a fine capitolo.",
+    adv: "Percorso Avanzato", advDesc: "100 concetti per studenti dell'ultimo anno, 22 challenge-laboratorio pratiche: agenti, MCP, RAG e altro.",
+    choose: "Inizia questo percorso", loading: "Carico il tuo account…", profile: "Profilo", logout: "Esci",
+    synced: "Progressi salvati sul tuo account", syncing: "Salvataggio…", offline: "Salvati su questo dispositivo (sync account non disponibile)",
+    switchPath: "Percorso", baseShort: "Base", advShort: "Avanzato" },
+  de: { title: "Wähle deinen Weg", sub: "Du kannst später im Profil wechseln. Fortschritt wird in deinem Konto gespeichert und geräteübergreifend synchronisiert.",
+    base: "Basis-Weg", baseDesc: "20 einfache Lektionen für Schüler der Mittelstufe, leichte Labor-Herausforderungen am Kapitelende.",
+    adv: "Fortgeschrittenen-Weg", advDesc: "100 Konzepte für Schüler im Abschlussjahr, 22 praktische Labor-Herausforderungen: Agenten, MCP, RAG und mehr.",
+    choose: "Diesen Weg starten", loading: "Konto wird geladen…", profile: "Profil", logout: "Abmelden",
+    synced: "Fortschritt in deinem Konto gespeichert", syncing: "Speichern…", offline: "Auf diesem Gerät gespeichert (Konto-Sync nicht verfügbar)",
+    switchPath: "Weg", baseShort: "Basis", advShort: "Fortgeschritten" },
+} as const;
 const ScenePlayer = dynamic(() => import("./scenes/ScenePlayer"), { ssr: false, loading });
 const FLAGSHIP = new Set([
   "backpropagation", "gradient-descent", "cnn", "attention-mechanism",
@@ -57,6 +81,7 @@ interface SavedState {
   lang: Lang;
   completed: string[];
   xp: Record<string, number>;
+  path?: PathChoice | null;
 }
 
 /** Old questionnaire-challenge keys -> new lab-challenge keys. */
@@ -77,7 +102,7 @@ function migrate(saved: SavedState): SavedState {
     const k = KEY_MIGRATION[key] ?? key;
     xp[k] = Math.max(xp[k] ?? 0, value);
   }
-  return { lang: saved.lang, completed: [...completed], xp };
+  return { lang: saved.lang, completed: [...completed], xp, path: saved.path ?? null };
 }
 
 function loadSaved(): SavedState {
@@ -88,7 +113,7 @@ function loadSaved(): SavedState {
       if (parsed && Array.isArray(parsed.completed)) return migrate(parsed);
     }
   } catch { /* ignore */ }
-  return { lang: "en", completed: [], xp: {} };
+  return { lang: "en", completed: [], xp: {}, path: null };
 }
 
 export default function App() {
@@ -100,6 +125,11 @@ export default function App() {
   const [query, setQuery] = useState("");
   const [confetti, setConfetti] = useState(0);
   const [hydrated, setHydrated] = useState(false);
+  const [pathChoice, setPathChoice] = useState<PathChoice | null>(null);
+  const [profileLoaded, setProfileLoaded] = useState(false);
+  const [user, setUser] = useState<{ name?: string | null; email?: string | null } | null>(null);
+  const [syncState, setSyncState] = useState<"idle" | "syncing" | "synced" | "offline">("idle");
+  const syncReady = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -107,19 +137,67 @@ export default function App() {
     setLang(saved.lang ?? "en");
     setCompleted(saved.completed);
     setXpMap(saved.xp ?? {});
+    setPathChoice(saved.path ?? null);
     setHydrated(true);
+    // First login: merge any localStorage progress into the Neon account
+    // (union of completed steps, max XP per step), then keep syncing.
+    (async () => {
+      try {
+        const res = await fetch("/api/progress", { credentials: "same-origin" });
+        if (res.status === 401) { window.location.assign("/login"); return; }
+        if (!res.ok) throw new Error("progress unavailable");
+        const data = await res.json();
+        const mergedCompleted = [...new Set([...(data.completed ?? []), ...saved.completed])];
+        const mergedXp: Record<string, number> = { ...(data.xp ?? {}) };
+        for (const [k, v] of Object.entries(saved.xp ?? {})) mergedXp[k] = Math.max(mergedXp[k] ?? 0, v as number);
+        const chosenPath: PathChoice | null = data.profile?.path ?? saved.path ?? null;
+        const chosenLang: Lang = data.profile?.lang ?? saved.lang ?? "en";
+        setCompleted(mergedCompleted);
+        setXpMap(mergedXp);
+        setPathChoice(chosenPath);
+        setLang(chosenLang);
+        setUser(data.user ?? null);
+        const post = await fetch("/api/progress", {
+          method: "POST", credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ path: chosenPath, lang: chosenLang, completed: mergedCompleted, xp: mergedXp }),
+        });
+        setSyncState(post.ok ? "synced" : "offline");
+      } catch {
+        setSyncState("offline");
+      } finally {
+        syncReady.current = true;
+        setProfileLoaded(true);
+      }
+    })();
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
-    const state: SavedState = { lang, completed, xp: xpMap };
+    const state: SavedState = { lang, completed, xp: xpMap, path: pathChoice };
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
     document.documentElement.lang = lang;
-  }, [lang, completed, xpMap, hydrated]);
+  }, [lang, completed, xpMap, pathChoice, hydrated]);
+
+  useEffect(() => {
+    if (!profileLoaded || !syncReady.current) return;
+    setSyncState("syncing");
+    const id = setTimeout(() => {
+      fetch("/api/progress", {
+        method: "POST", credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ path: pathChoice, lang, completed, xp: xpMap }),
+      }).then((r) => setSyncState(r.ok ? "synced" : "offline"))
+        .catch(() => setSyncState("offline"));
+    }, 700);
+    return () => clearTimeout(id);
+  }, [lang, completed, xpMap, pathChoice, profileLoaded]);
 
   const t = UI[lang];
   const completedSet = useMemo(() => new Set(completed), [completed]);
-  const totalXp = useMemo(() => Object.values(xpMap).reduce((a, b) => a + b, 0), [xpMap]);
+  const totalXp = useMemo(() => Object.entries(xpMap)
+    .filter(([k]) => pathChoice === "base" ? k.startsWith("base-") : !k.startsWith("base-"))
+    .reduce((a, [, b]) => a + b, 0), [xpMap, pathChoice]);
   const level = 1 + Math.floor(totalXp / 300);
   const firstIncomplete = PATH.findIndex((s) => !completedSet.has(stepKey(s)));
   const pathDone = PATH.filter((s) => completedSet.has(stepKey(s))).length;
@@ -129,13 +207,30 @@ export default function App() {
     exploreAll || completedSet.has(stepKey(PATH[index])) ||
     index <= (firstIncomplete === -1 ? PATH.length : firstIncomplete);
 
-  const award = (step: PathStep, xp: number) => {
-    const key = stepKey(step);
+  const awardKey = (key: string, xp: number) => {
     if (completedSet.has(key)) return;
     setCompleted((c) => [...c, key]);
-    setXpMap((m) => ({ ...m, [key]: xp }));
+    setXpMap((m) => ({ ...m, [key]: Math.max(m[key] ?? 0, xp) }));
     setConfetti(Date.now());
     setTimeout(() => setConfetti(0), 2200);
+  };
+  const award = (step: PathStep, xp: number) => awardKey(stepKey(step), xp);
+
+  const resetCurrentPath = () => {
+    const isBaseKey = (k: string) => k.startsWith("base-");
+    const keep = (k: string) => pathChoice === "base" ? !isBaseKey(k) : isBaseKey(k);
+    setCompleted((c) => c.filter(keep));
+    setXpMap((m) => Object.fromEntries(Object.entries(m).filter(([k]) => keep(k))));
+    fetch("/api/progress", {
+      method: "POST", credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ resetPath: pathChoice ?? "advanced" }),
+    }).catch(() => { /* local reset already applied */ });
+  };
+
+  const logout = async () => {
+    try { await authClient.signOut(); } catch { /* still leave */ }
+    window.location.assign("/");
   };
 
   const openStep = (index: number) => {
@@ -206,9 +301,71 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {profileLoaded && pathChoice && (
+          <div className="profile-bar">
+            <span className="hud-item hide-mobile" title={user?.email ?? undefined}>
+              👤 {user?.name || user?.email || CHOOSER[lang].profile}
+            </span>
+            <label className="path-switch">
+              <span>{CHOOSER[lang].switchPath}</span>
+              <select value={pathChoice} onChange={(e) => { setPathChoice(e.target.value as PathChoice); setView({ type: "map" }); }}>
+                <option value="base">{CHOOSER[lang].baseShort}</option>
+                <option value="advanced">{CHOOSER[lang].advShort}</option>
+              </select>
+            </label>
+            <button className="btn small ghost light" onClick={logout}>{CHOOSER[lang].logout}</button>
+          </div>
+        )}
       </header>
+      {profileLoaded && (
+        <p className="sync-line" aria-live="polite">
+          {syncState === "syncing" ? `☁️ ${CHOOSER[lang].syncing}`
+            : syncState === "offline" ? `💾 ${CHOOSER[lang].offline}`
+            : `☁️ ${CHOOSER[lang].synced}`}
+        </p>
+      )}
 
-      {view.type === "map" ? (
+      {!profileLoaded ? (
+        <main className="step-view"><p className="hint">{CHOOSER[lang].loading}</p></main>
+      ) : pathChoice === null ? (
+        <main className="step-view chooser">
+          <h1>{CHOOSER[lang].title}</h1>
+          <p className="challenge-intro">{CHOOSER[lang].sub}</p>
+          <div className="chooser-grid">
+            <button className="chooser-card" onClick={() => setPathChoice("base")}>
+              <span className="chooser-icon">🌱</span>
+              <strong>{CHOOSER[lang].base}</strong>
+              <span>{CHOOSER[lang].baseDesc}</span>
+              <span className="btn primary">{CHOOSER[lang].choose} →</span>
+            </button>
+            <button className="chooser-card" onClick={() => setPathChoice("advanced")}>
+              <span className="chooser-icon">🚀</span>
+              <strong>{CHOOSER[lang].adv}</strong>
+              <span>{CHOOSER[lang].advDesc}</span>
+              <span className="btn primary">{CHOOSER[lang].choose} →</span>
+            </button>
+          </div>
+        </main>
+      ) : pathChoice === "base" ? (
+        <main>
+          <section className="hero">
+            <p className="tagline">{CHOOSER[lang].base}</p>
+            <div className="hero-actions">
+              <label className="explore-toggle">
+                <input type="checkbox" checked={exploreAll} onChange={(e) => setExploreAll(e.target.checked)} />
+                <span><strong>{t.exploreAll}</strong><small>{t.exploreHint}</small></span>
+              </label>
+            </div>
+          </section>
+          <BasePath lang={lang} completed={completedSet} xpMap={xpMap} award={awardKey} exploreAll={exploreAll} />
+          <footer className="footer">
+            <p>{t.footer}</p>
+            <button className="btn ghost" onClick={() => {
+              if (window.confirm(t.resetConfirm)) resetCurrentPath();
+            }}>{t.resetProgress}</button>
+          </footer>
+        </main>
+      ) : view.type === "map" ? (
         <main>
           <section className="hero">
             <p className="tagline">{t.tagline}</p>
@@ -283,7 +440,7 @@ export default function App() {
             <p>{t.footer}</p>
             {completed.length > 0 && (
               <button className="btn ghost" onClick={() => {
-                if (window.confirm(t.resetConfirm)) { setCompleted([]); setXpMap({}); }
+                if (window.confirm(t.resetConfirm)) resetCurrentPath();
               }}>{t.resetProgress}</button>
             )}
           </footer>

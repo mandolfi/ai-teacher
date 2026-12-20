@@ -1,0 +1,244 @@
+/* Public landing + legal pages. Palette/buttons come from globals.css;
+   this file only adds landing-specific layout. Mobile-first. */
+
+.landing{
+  min-height:100vh;background:#eef0fb;color:var(--ink);
+  display:flex;flex-direction:column;
+}
+.landing main{flex:1}
+.landing a:focus-visible,.landing summary:focus-visible{
+  outline:3px solid var(--gold);outline-offset:2px;border-radius:6px;
+}
+.landing .btn{text-decoration:none;display:inline-block;text-align:center}
+
+/* header */
+.lp-header{
+  position:sticky;top:0;z-index:20;color:#fff;
+  background:linear-gradient(180deg,rgba(15,18,38,.97),rgba(15,18,38,.92));
+  backdrop-filter:blur(6px);
+}
+.lp-header-inner{
+  max-width:1120px;margin:0 auto;padding:12px 16px;
+  display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;
+}
+.lp-brand{
+  color:#fff;text-decoration:none;font-weight:800;font-size:1.25rem;letter-spacing:.2px;
+  display:inline-flex;align-items:center;gap:8px;margin-right:auto;
+}
+.lp-brand-icon{font-size:1.4rem}
+.lp-nav{order:3;width:100%;display:flex;gap:4px;overflow-x:auto;padding-bottom:2px}
+.lp-nav a{
+  color:#d6d9f5;text-decoration:none;font-weight:700;padding:7px 12px;border-radius:999px;
+  white-space:nowrap;
+}
+.lp-nav a:hover{background:rgba(255,255,255,.13);color:#fff}
+.lp-header-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lp-login{color:#fff;text-decoration:none;font-weight:800;padding:8px 6px}
+.lp-login:hover{text-decoration:underline}
+
+/* hero */
+.lp-hero{
+  color:#fff;
+  background:
+    radial-gradient(560px 320px at 88% -60px,rgba(232,67,147,.35),transparent 65%),
+    radial-gradient(680px 380px at -10% 10%,rgba(108,92,231,.55),transparent 65%),
+    linear-gradient(180deg,var(--bg) 0,var(--bg2) 100%);
+  padding:34px 16px 40px;
+}
+.lp-hero-inner{max-width:1120px;margin:0 auto;display:grid;gap:30px}
+.lp-hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.07;margin:0 0 16px;max-width:720px}
+.lp-hero-sub{font-size:1.08rem;line-height:1.6;color:#d6d9f5;max-width:640px;margin:0 0 26px}
+.lp-hero-actions{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.lp-btn-outline{
+  background:transparent;color:#fff;border:2px solid rgba(255,255,255,.55);
+}
+.lp-btn-outline:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+
+/* hero preview card (decorative mock of the learning map, no lesson content) */
+.lp-preview{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);
+  border-radius:24px;padding:20px;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:14px;align-self:start;
+}
+.lp-preview-title{margin:0;font-weight:800;letter-spacing:.02em}
+.lp-preview-path,.lp-preview-lab{
+  background:#fff;color:var(--ink);border-radius:var(--radius);padding:14px 16px;
+  display:flex;align-items:center;gap:14px;
+}
+.lp-preview-path>div,.lp-preview-lab>div{flex:1;min-width:0}
+.lp-preview-emoji{font-size:1.6rem}
+.lp-preview-bar{height:10px;background:#eef0fb;border-radius:999px;overflow:hidden;margin-top:8px}
+.lp-preview-bar span{display:block;height:100%;border-radius:999px}
+.lp-preview-base .lp-preview-bar span{background:linear-gradient(90deg,var(--accent2),#55efc4)}
+.lp-preview-advanced .lp-preview-bar span{background:linear-gradient(90deg,var(--accent),var(--pink))}
+.lp-preview-check{font-size:1.25rem}
+.lp-preview-lab small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.lp-preview-net{width:72px;height:auto;color:var(--accent);flex:none}
+.lp-preview-foot{display:flex;gap:10px;flex-wrap:wrap}
+.lp-preview-foot span{
+  background:rgba(255,255,255,.13);padding:7px 13px;border-radius:999px;
+  font-weight:700;font-size:.92rem;
+}
+
+/* hero key points */
+.lp-points{
+  max-width:1120px;margin:36px auto 0;padding:0;list-style:none;
+  display:grid;gap:14px;grid-template-columns:1fr;
+}
+.lp-point{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  border-radius:var(--radius);padding:18px;
+}
+.lp-point-icon{font-size:1.7rem;display:block;margin-bottom:8px}
+.lp-point strong{display:block;margin-bottom:5px}
+.lp-point p{margin:0;color:#c9cdf0;line-height:1.55}
+
+/* sections */
+.lp-section{max-width:1120px;margin:0 auto;padding:52px 16px 8px;scroll-margin-top:110px}
+.lp-eyebrow{
+  text-transform:uppercase;letter-spacing:.18em;font-weight:800;
+  color:var(--accent);margin:0 0 8px;font-size:.85rem;
+}
+.lp-section h2{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.15;margin:0 0 12px;max-width:760px}
+.lp-section-sub{color:var(--muted);font-size:1.05rem;line-height:1.6;max-width:760px;margin:0 0 28px}
+.lp-note{
+  background:#fff7e6;border-left:6px solid var(--gold);border-radius:12px;
+  padding:14px 18px;line-height:1.6;font-weight:600;margin:24px 0 0;
+}
+
+/* path cards */
+.lp-paths{display:grid;gap:20px}
+.lp-path{
+  background:var(--card);border-radius:24px;padding:26px;box-shadow:0 4px 14px rgba(20,20,60,.08);
+  border-top:8px solid var(--accent);display:flex;flex-direction:column;
+}
+.lp-path-base{border-top-color:var(--accent2)}
+.lp-path-advanced{border-top-color:var(--pink);background:linear-gradient(165deg,#fff,#fff5fa)}
+.lp-path-badge{
+  margin:0 0 10px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.9rem;
+}
+.lp-path-base .lp-path-badge{color:#00896f}
+.lp-path-advanced .lp-path-badge{color:var(--pink)}
+.lp-path h3{font-size:1.5rem;margin:0 0 8px;line-height:1.2}
+.lp-path-audience{color:var(--muted);line-height:1.6;margin:0 0 16px}
+.lp-path-stats{list-style:none;display:flex;gap:8px;flex-wrap:wrap;padding:0;margin:0 0 18px}
+.lp-path-stats li{background:#eef0fb;border-radius:999px;padding:7px 13px;font-weight:800;font-size:.9rem}
+.lp-path-features{list-style:none;padding:0;margin:0 0 24px;line-height:1.6}
+.lp-path-features li{padding-left:30px;position:relative;margin-bottom:11px}
+.lp-path-features li::before{content:"✓";position:absolute;left:2px;font-weight:800}
+.lp-path-base .lp-path-features li::before{color:var(--accent2)}
+.lp-path-advanced .lp-path-features li::before{color:var(--pink)}
+.lp-path-cta{margin-top:auto;align-self:flex-start}
+
+/* how it works */
+.lp-steps{list-style:none;padding:0;margin:0;display:grid;gap:16px}
+.lp-step{
+  background:var(--card);border-radius:var(--radius);padding:22px;
+  box-shadow:0 4px 14px rgba(20,20,60,.08);position:relative;
+}
+.lp-step-num{
+  position:absolute;top:16px;right:18px;width:32px;height:32px;border-radius:50%;
+  background:#eef0fb;color:var(--accent);font-weight:800;
+  display:flex;align-items:center;justify-content:center;
+}
+.lp-step-icon{font-size:1.9rem;display:block;margin-bottom:10px}
+.lp-step h3{margin:0 0 7px;font-size:1.12rem}
+.lp-step p{margin:0;color:var(--muted);line-height:1.6}
+.lp-labs{
+  margin-top:24px;color:#fff;border-radius:24px;padding:26px;
+  background:
+    radial-gradient(420px 220px at 95% -40px,rgba(232,67,147,.4),transparent 65%),
+    linear-gradient(150deg,var(--bg2),var(--bg));
+  box-shadow:var(--shadow);
+}
+.lp-labs h3{margin:0 0 8px;font-size:1.3rem}
+.lp-labs p{margin:0 0 18px;color:#d6d9f5;line-height:1.6;max-width:720px}
+
+/* chips */
+.lp-chip-row{list-style:none;display:flex;flex-wrap:wrap;gap:9px;padding:0;margin:0}
+.lp-chip{
+  background:#fff;border:2px solid #dfe2f5;border-radius:999px;
+  padding:9px 17px;font-weight:700;
+}
+.lp-chip-dark{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
+.lp-topics .lp-chip:nth-child(3n){border-color:#c9f2e4}
+.lp-topics .lp-chip:nth-child(3n+1){border-color:#ddd6ff}
+.lp-topics .lp-chip:nth-child(3n+2){border-color:#ffd3e8}
+
+/* faq */
+.lp-faq-list{display:grid;gap:12px;max-width:860px}
+.lp-faq-item{
+  background:var(--card);border-radius:var(--radius);
+  box-shadow:0 4px 14px rgba(20,20,60,.08);padding:4px 20px;
+}
+.lp-faq-item summary{
+  cursor:pointer;font-weight:800;padding:16px 28px 16px 0;position:relative;line-height:1.4;
+}
+.lp-faq-item summary::marker{content:""}
+.lp-faq-item summary::after{
+  content:"+";position:absolute;right:2px;top:50%;transform:translateY(-50%);
+  font-size:1.4rem;color:var(--accent);font-weight:800;
+}
+.lp-faq-item[open] summary::after{content:"–"}
+.lp-faq-item p{margin:0 0 18px;color:var(--muted);line-height:1.65}
+
+/* final cta + footer */
+.lp-final{
+  max-width:1120px;margin:56px auto 64px;width:calc(100% - 32px);
+  text-align:center;color:#fff;border-radius:28px;padding:44px 22px;
+  background:
+    radial-gradient(480px 240px at 10% -60px,rgba(253,203,110,.35),transparent 65%),
+    linear-gradient(140deg,var(--accent),#8e44ad 60%,var(--pink));
+  box-shadow:var(--shadow);
+}
+.lp-final h2{font-size:clamp(1.7rem,4.5vw,2.5rem);margin:0 0 12px;line-height:1.15}
+.lp-final p{color:#f1eaff;line-height:1.6;margin:0 auto 24px;max-width:560px}
+.lp-final .btn.primary{background:#fff;color:var(--accent)}
+.lp-final-small{margin:18px auto 0!important;font-weight:700;font-size:.95rem}
+.lp-footer{
+  background:var(--bg);color:#c9cdf0;text-align:center;padding:38px 16px 44px;line-height:1.6;
+}
+.lp-footer p{margin:0 auto 8px;max-width:640px}
+.lp-footer-brand{color:#fff;font-weight:800;font-size:1.2rem}
+.lp-footer-links{display:flex;gap:6px 18px;flex-wrap:wrap;justify-content:center;margin:16px 0}
+.lp-footer-links a{color:#fff;font-weight:700;text-decoration:none}
+.lp-footer-links a:hover{text-decoration:underline}
+.lp-footer-note{color:#8f95c4;font-weight:600}
+
+/* legal pages */
+.lp-legal{max-width:860px;width:100%;margin:0 auto;padding:30px 16px 64px}
+.lp-back{color:var(--accent);font-weight:800;text-decoration:none}
+.lp-back:hover{text-decoration:underline}
+.lp-legal-card{
+  background:var(--card);border-radius:24px;box-shadow:var(--shadow);
+  padding:30px clamp(20px,5vw,46px) 38px;margin-top:18px;
+}
+.lp-legal-card h1{font-size:clamp(1.8rem,4.5vw,2.5rem);margin:0 0 14px;line-height:1.12}
+.lp-legal-intro{font-size:1.06rem;line-height:1.65;color:var(--muted);margin:0}
+.lp-legal-card section{margin-top:28px}
+.lp-legal-card h2{font-size:1.18rem;margin:0 0 9px}
+.lp-legal-card p{line-height:1.68;margin:0 0 10px}
+.lp-legal-card ul{line-height:1.68;margin:0 0 10px;padding-left:22px}
+.lp-legal-card li{margin-bottom:7px}
+.lp-legal-links{display:flex;gap:8px 22px;flex-wrap:wrap;margin-top:24px}
+.lp-legal-links a{color:var(--accent);font-weight:800;text-decoration:none}
+.lp-legal-links a:hover{text-decoration:underline}
+
+@media (min-width:640px){
+  .lp-points{grid-template-columns:repeat(2,1fr)}
+  .lp-steps{grid-template-columns:repeat(2,1fr)}
+}
+@media (min-width:900px){
+  .lp-nav{order:0;width:auto;margin:0 auto}
+  .lp-brand{margin-right:0}
+  .lp-hero{padding:56px 16px 52px}
+  .lp-hero-inner{grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);align-items:center}
+  .lp-points{grid-template-columns:repeat(4,1fr)}
+  .lp-paths{grid-template-columns:1fr 1fr}
+  .lp-steps{grid-template-columns:repeat(3,1fr)}
+  .lp-step:last-child{grid-column:span 1}
+}
+@media (max-width:420px){
+  .lp-start{padding:8px 14px}
+  .lp-hero-actions .btn{width:100%}
+}

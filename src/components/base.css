@@ -1,0 +1,69 @@
+/* Base path extras — everything else reuses globals.css classes. */
+
+.base-path .base-intro {
+  color: #d6d9f5;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  margin: 18px 0 6px;
+  max-width: 760px;
+}
+
+.base-progress { margin-top: 14px; }
+
+.base-subtitle {
+  color: var(--muted);
+  font-weight: 600;
+  margin: -8px 0 14px;
+}
+
+.base-counts { margin-top: 28px; text-align: center; }
+
+.base-player { margin-top: 6px; }
+.base-step-count { font-weight: 700; color: var(--muted); }
+
+/* Touch-friendly steppers (lab 1) */
+.base-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.base-stepper-label { font-weight: 800; flex: 1 1 200px; }
+.base-stepper .btn {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+.base-stepper-value {
+  min-width: 44px;
+  text-align: center;
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hidden-test photo grid (lab 1) */
+.base-test-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 4px;
+}
+.base-test-grid span {
+  border-radius: 10px;
+  padding: 5px 8px;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+.base-test-ok { background: #e2fbe9; }
+.base-test-bad { background: #ffe9e9; }
+
+/* Lab controls stack nicely on small screens */
+.base-controls { margin-top: 14px; }
+
+@media (max-width: 640px) {
+  .base-stepper-label { flex-basis: 100%; }
+  .step-controls .btn { min-height: 44px; }
+  .chip { min-height: 44px; }
+}

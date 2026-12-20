@@ -1,8 +1,17 @@
 # 🎓 AI Teacher
 
-**100 AI concepts, explained properly** — a free, interactive learning path
-for final-year school students and the seriously curious, in **English
-(default), Italian and German**.
+**Learn AI with interactive labs** — a free service with two paths, in
+**English (default), Italian and German**:
+
+- **Base**: 20 simple lessons for middle-school students, 5 chapters, easy
+  lab challenges at the end of each chapter.
+- **Advanced**: 100 AI concepts for final-year students and the seriously
+  curious, 10 chapters, 22 hands-on lab challenges.
+
+The public landing page explains the service; lessons live behind a free
+account (Google or email/password via Neon Auth). After signing in you
+choose your path — and can switch later. Progress, XP and badges are saved
+on your account in Neon Postgres and sync across devices. No tracking, no ads.
 
 From linear regression to Transformers, from KNN to AI agents, MCP servers,
 multi-agent systems and agent harnesses, all the way to hallucination,
@@ -39,7 +48,9 @@ guardrails and the EU AI Act.
   safe-AI simulation.
 - **Gamification**: XP (with first-try bonus), levels, badges, sequential
   unlocking, an "Explore everything" mode for free review, and concept search.
-- Progress is saved in the browser (`localStorage`) — no account, no tracking.
+- **Accounts & sync**: Neon Auth (Google SSO + email/password), path choice
+  (Base/Advanced), progress in Neon Postgres, one-time migration of any
+  previous `localStorage` progress at first login. No tracking, no ads.
 
 ## Run locally
 
@@ -52,40 +63,48 @@ for f in scripts/test-*.mjs; do node $f; done  # verify simulation engines
 node scripts/validate-scenes.mjs  # verify 100/100 animation coverage
 ```
 
-Requires Node.js ≥ 18.18. The site is a static-friendly Next.js app and
-deploys on Vercel with zero configuration (every push to `main` redeploys).
+Requires Node.js ≥ 20.9 (Next.js 16). Deploys on Vercel (every push to
+`main` redeploys). Production needs these environment variables (see
+`.env.example`): `DATABASE_URL`, `NEON_AUTH_BASE_URL`,
+`NEON_AUTH_COOKIE_SECRET`. Without them the app still builds and the public
+pages render; sign-in and account sync need the real values. The production
+origin must be added as a trusted domain in Neon Auth, and Google sign-in
+needs your own Google OAuth credentials for production (Neon's shared keys
+are development-only).
 
 ## Project structure
 
 ```
 src/
-  app/            Next.js App Router entry (layout, page, global CSS)
-  components/     App (map, HUD, lesson view), Challenges, ConceptAnimation,
-                  Explainer (step animations), labs/ (6 interactive labs)
-  lib/sim.ts      Pure simulation engines (MLP+backprop, KNN, convolution,
-                  attention, gradient descent, diffusion) — unit-tested
+  app/            Landing (/), login/signup, protected app (/app), legal pages,
+                  auth + progress API routes
+  proxy.ts        Route protection (only /app requires an account)
+  components/     Landing, LoginForm, App (Advanced path), BasePath (Base
+                  path), Explainer + scenes/ (step animations), labs/ (22 labs)
+  lib/            auth/ (Neon Auth server+client), db.ts (Neon Postgres),
+                  sim.ts + labs/ (pure simulation engines, unit-tested)
   data/
-    types.ts      Content schema (Concept, Quiz, AnimKind, ...)
-    i18n.ts       UI strings EN/IT/DE
-    challenges-i18n.ts  Challenge text EN/IT/DE
-    concepts/     Lesson content, one file per chapter (ch01.ts … ch10.ts)
+    types.ts      Content schema (Concept, Quiz, ...)
+    i18n.ts       Advanced-path UI strings EN/IT/DE
+    site-i18n.ts  Landing/legal strings EN/IT/DE
+    base.ts       Base path: 20 lessons, 5 chapters, 5 easy lab challenges
+    labs.ts       Advanced lab-challenge metadata
+    concepts/     Advanced lessons, one file per chapter (ch01.ts … ch10.ts)
 ```
 
 Content is fully separated from code: each concept is a data card with
-`en` / `it` / `de` texts, an icon, a colour and an animation family.
+`en` / `it` / `de` texts, an icon, a colour and a step-by-step scene.
 Adding a concept means adding a card to a chapter file — no component
-changes needed. Animations are reusable, parameterised SVG families
-(`network`, `attention`, `agent`, `shield`, …) in
-`src/components/ConceptAnimation.tsx`.
+changes needed.
 
 ## Roadmap
 
-- [x] 100 concepts × 3 languages, 6 challenges, gamification, local progress
-- [ ] More challenges (one per chapter: embeddings explorer, RAG builder,
-      prompt-injection defence…)
+- [x] Advanced: 100 concepts × 3 languages, 22 lab challenges, animations 100/100
+- [x] Public landing, Base path (20 lessons), Neon Auth login, path choice,
+      account progress sync
+- [ ] Custom domain + own Google OAuth credentials for production
 - [ ] Per-concept pages with shareable URLs (`/en/mcp-servers`, …) for SEO
-- [ ] Optional accounts with cross-device progress and class leaderboards
-- [ ] Teacher mode: assign chapters, printable worksheets
+- [ ] Class leaderboards, teacher mode: assign chapters, printable worksheets
 
 ## License
 

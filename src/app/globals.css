@@ -238,3 +238,19 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
   .lab-grid{grid-template-columns:1fr}
   .bar-row{grid-template-columns:minmax(70px,110px) 1fr 50px}
 }
+
+/* account, path chooser, sync */
+.profile-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff}
+.path-switch{display:flex;align-items:center;gap:7px;font-weight:700;background:rgba(255,255,255,.13);padding:5px 8px 5px 13px;border-radius:999px}
+.path-switch select{font:inherit;font-weight:800;border:0;border-radius:999px;padding:5px 9px;background:#fff;color:var(--bg)}
+.btn.ghost.light{color:#fff}
+.sync-line{color:#c9cdf0;font-weight:600;font-size:.9rem;margin:8px 4px 0}
+.chooser{margin-top:34px}
+.chooser-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;margin-top:22px}
+.chooser-card{text-align:left;background:#f7f8ff;border:3px solid #dfe2f5;border-radius:22px;padding:24px;
+  display:flex;flex-direction:column;gap:12px;line-height:1.55;transition:border-color .12s,transform .12s}
+.chooser-card:hover{border-color:var(--accent);transform:translateY(-3px)}
+.chooser-card strong{font-size:1.35rem}
+.chooser-icon{font-size:2.4rem}
+.chooser-card .btn{align-self:flex-start;margin-top:auto}
+@media (max-width:760px){.profile-bar{order:4}.sync-line{margin-top:4px}}
