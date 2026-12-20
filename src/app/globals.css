@@ -189,3 +189,52 @@ ol.steps li{margin-bottom:7px}
 .button-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .feedback.neutral{background:#eef0fb}
 .over-text{color:#c0392b}
+
+/* interactive labs + step explainers */
+.labs-section{margin-top:44px}
+.lab-node{background:linear-gradient(160deg,#eef7ff,#e2fbe9)}
+.lab{line-height:1.6}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,1fr);gap:22px;align-items:start;margin-top:16px}
+.lab-stage{min-width:0}
+.lab-controls{display:flex;flex-direction:column;gap:14px;background:#f7f8ff;border:2px solid #dfe2f5;border-radius:var(--radius);padding:16px}
+.control{display:flex;flex-direction:column;gap:6px;font-weight:600}
+.control-label{color:var(--muted);font-size:.92rem}
+.control-label strong{color:var(--ink)}
+.control input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.control.toggle{flex-direction:row;align-items:center;gap:10px;cursor:pointer}
+.control.toggle input{width:20px;height:20px;accent-color:var(--accent)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg-btn{border:2px solid #dfe2f5;background:#fff;border-radius:999px;padding:7px 14px;font-weight:700}
+.seg-btn.active{border-color:var(--accent);background:#efeaff}
+.stat-row{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.stat{background:#eef0fb;border-radius:12px;padding:8px 14px;display:flex;flex-direction:column;line-height:1.25}
+.stat small{color:var(--muted);font-weight:700;text-transform:uppercase;font-size:.7rem;letter-spacing:.06em}
+.stat strong{font-size:1.08rem}
+.canvas-box{width:100%;height:auto;display:block;background:#f7f8ff;border:2px solid #dfe2f5;border-radius:var(--radius);touch-action:none}
+.lab-note{background:#fff7e6;border-left:6px solid var(--gold);border-radius:12px;padding:12px 16px;margin-top:14px;line-height:1.6}
+.lab-win{background:#e2fbe9;border-left:6px solid var(--accent2);border-radius:12px;padding:12px 16px;margin-top:14px;font-weight:700;line-height:1.6}
+.trace{background:#14172e;color:#d6d9f5;border-radius:var(--radius);padding:16px 18px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9rem;line-height:1.65;max-height:340px;overflow-y:auto}
+.trace .t-plan{color:#fdcb6e}.trace .t-act{color:#74b9ff}.trace .t-obs{color:#55efc4}.trace .t-warn{color:#ff7675}
+.pixel-grid{display:grid;gap:3px}
+.pixel{aspect-ratio:1;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;min-width:0}
+.token-row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.token{border:3px solid #dfe2f5;background:#fff;border-radius:12px;padding:10px 14px;font-weight:800;font-size:1.02rem;position:relative}
+.token.query{border-color:var(--accent);background:#efeaff}
+.token small{display:block;color:var(--muted);font-weight:700}
+.bar-row{display:grid;grid-template-columns:minmax(90px,150px) 1fr 58px;gap:10px;align-items:center;margin:7px 0}
+.bar-track{height:16px;background:#eef0fb;border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),#8e44ad);border-radius:999px;transition:width .25s ease}
+.matrix{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.matrix td,.matrix th{border:1px solid #dfe2f5;padding:5px 8px;text-align:center;font-size:.9rem}
+.step-player{margin:0}
+.step-controls{display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.step-dots{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.step-dots button{width:30px;height:30px;border-radius:50%;border:2px solid #dfe2f5;background:#fff;font-weight:800;font-size:.82rem}
+.step-dots button.active{border-color:var(--accent);background:#efeaff}
+.step-caption{font-weight:600;color:var(--ink);margin:10px auto 0;max-width:640px;line-height:1.6}
+.explainer-svg{width:100%;max-width:640px;height:auto;display:block;margin:0 auto}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (max-width:760px){
+  .lab-grid{grid-template-columns:1fr}
+  .bar-row{grid-template-columns:minmax(70px,110px) 1fr 50px}
+}

@@ -43,6 +43,11 @@ export interface UiText {
   resetProgress: string;
   resetConfirm: string;
   footer: string;
+  labsTitle: string;
+  labsSub: string;
+  lab: string;
+  openLab: string;
+  backToLabs: string;
   badgeNames: { first: string; explorer: string; builder: string; architect: string; champion: string };
   badgeHints: { first: string; explorer: string; builder: string; architect: string; champion: string };
 }
@@ -92,7 +97,12 @@ export const UI: Record<Lang, UiText> = {
     resetConfirm: "Delete all progress, XP and badges on this device?",
     footer:
       "AI Teacher is free for everyone. Progress is saved only in your browser (localStorage) — no account, no tracking.",
-    badgeNames: { first: "First step", explorer: "Data scientist", builder: "Network builder", architect: "Agent architect", champion: "AI champion" },
+    labsTitle: "Interactive labs",
+    labsSub: "Real simulations you can manipulate — train a network, break gradient descent, design an agent. Not quizzes: experiments.",
+    lab: "Lab",
+    openLab: "Open the interactive lab",
+    backToLabs: "Back to the map",
+  badgeNames: { first: "First step", explorer: "Data scientist", builder: "Network builder", architect: "Agent architect", champion: "AI champion" },
     badgeHints: {
       first: "Complete your first lesson",
       explorer: "Win the Data Lab challenge",
@@ -145,7 +155,12 @@ export const UI: Record<Lang, UiText> = {
     resetConfirm: "Cancellare progressi, XP e badge su questo dispositivo?",
     footer:
       "AI Teacher è gratuito per tutti. I progressi restano solo nel tuo browser (localStorage): niente account, niente tracciamento.",
-    badgeNames: { first: "Primo passo", explorer: "Data scientist", builder: "Costruttore di reti", architect: "Architetto di agenti", champion: "Campione di AI" },
+    labsTitle: "Laboratori interattivi",
+    labsSub: "Simulazioni vere da manipolare: allena una rete, rompi la discesa del gradiente, progetta un agente. Non quiz: esperimenti.",
+    lab: "Laboratorio",
+    openLab: "Apri il laboratorio interattivo",
+    backToLabs: "Torna alla mappa",
+  badgeNames: { first: "Primo passo", explorer: "Data scientist", builder: "Costruttore di reti", architect: "Architetto di agenti", champion: "Campione di AI" },
     badgeHints: {
       first: "Completa la prima lezione",
       explorer: "Vinci la sfida Laboratorio dati",
@@ -198,7 +213,12 @@ export const UI: Record<Lang, UiText> = {
     resetConfirm: "Fortschritt, XP und Abzeichen auf diesem Gerät löschen?",
     footer:
       "AI Teacher ist für alle kostenlos. Der Fortschritt bleibt nur in deinem Browser (localStorage) — kein Konto, kein Tracking.",
-    badgeNames: { first: "Erster Schritt", explorer: "Data Scientist", builder: "Netz-Baumeister", architect: "Agenten-Architekt", champion: "KI-Champion" },
+    labsTitle: "Interaktive Labore",
+    labsSub: "Echte Simulationen zum Manipulieren: trainiere ein Netz, brich den Gradientenabstieg, entwirf einen Agenten. Keine Quizze: Experimente.",
+    lab: "Labor",
+    openLab: "Interaktives Labor öffnen",
+    backToLabs: "Zurück zur Karte",
+  badgeNames: { first: "Erster Schritt", explorer: "Data Scientist", builder: "Netz-Baumeister", architect: "Agenten-Architekt", champion: "KI-Champion" },
     badgeHints: {
       first: "Schließe deine erste Lektion ab",
       explorer: "Gewinne die Datenlabor-Herausforderung",

@@ -23,7 +23,17 @@ guardrails and the EU AI Act.
   10. Safety, Ethics & Deployment (incl. the EU AI Act)
 - Every lesson: the key idea, a real-world example, how it works in 3 steps,
   a common misconception, **3 things to take away**, an animated SVG and a
-  mini-quiz with feedback.
+  mini-quiz with feedback. Flagship concepts (backpropagation, gradient
+  descent, CNNs, attention/Transformers, tokenization, embeddings, diffusion)
+  get **step-by-step explainer animations** with real numbers: play, pause,
+  step forward/back, narrated captions in all three languages.
+- **6 interactive labs** — real simulations computed in your browser, not
+  quizzes: train a neural network live (XOR/circles/spiral, decision boundary,
+  overfitting), gradient descent in a loss valley (converge, zigzag or
+  diverge), a KNN playground (drag the query point, scaling on/off), a CNN
+  convolution lab (slide a kernel, see every multiplication), an attention
+  explorer (real Q/K/V math, causal mask), and an agent simulator
+  (MCP tools, prompt injection, harness guardrails with real consequences).
 - **6 no-code challenge levels**: build a training set (Data Lab), classify
   with KNN, build a decision tree, design a neural network, design an agent
   with MCP servers + harness guardrails, and a final boss on attention,
@@ -39,6 +49,7 @@ npm install
 npm run dev      # http://localhost:3000
 npm run build    # production build
 npm start        # serve the production build
+node scripts/test-sim.mjs   # verify the lab simulation engines
 ```
 
 Requires Node.js ≥ 18.18. The site is a static-friendly Next.js app and
@@ -49,7 +60,10 @@ deploys on Vercel with zero configuration (every push to `main` redeploys).
 ```
 src/
   app/            Next.js App Router entry (layout, page, global CSS)
-  components/     App (map, HUD, lesson view), Challenges, ConceptAnimation
+  components/     App (map, HUD, lesson view), Challenges, ConceptAnimation,
+                  Explainer (step animations), labs/ (6 interactive labs)
+  lib/sim.ts      Pure simulation engines (MLP+backprop, KNN, convolution,
+                  attention, gradient descent, diffusion) — unit-tested
   data/
     types.ts      Content schema (Concept, Quiz, AnimKind, ...)
     i18n.ts       UI strings EN/IT/DE

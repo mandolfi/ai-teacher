@@ -7,6 +7,46 @@ import { LANGS, UI } from "../data/i18n";
 import { AGENT_META, CHALLENGE_META } from "../data/challenges-i18n";
 import ConceptAnimation from "./ConceptAnimation";
 import Challenge, { CHALLENGE_XP } from "./Challenges";
+import Explainer, { EXPLAINER_IDS } from "./Explainer";
+import NeuralLab from "./labs/NeuralLab";
+import GradientLab from "./labs/GradientLab";
+import KnnLab from "./labs/KnnLab";
+import CnnLab from "./labs/CnnLab";
+import AttentionLab from "./labs/AttentionLab";
+import AgentLab from "./labs/AgentLab";
+
+const LAB_XP = 40;
+const LABS = [
+  { id: "neural", icon: "🧠", Component: NeuralLab,
+    title: { en: "Neural Network Playground", it: "Playground rete neurale", de: "Neuronales Netz Playground" },
+    desc: { en: "Train a real network in your browser: XOR, circles, spiral, overfitting live.", it: "Allena una rete vera nel browser: XOR, cerchi, spirale, overfitting dal vivo.", de: "Trainiere ein echtes Netz im Browser: XOR, Kreise, Spirale, Overfitting live." } },
+  { id: "gradient", icon: "⛰️", Component: GradientLab,
+    title: { en: "Gradient Descent Lab", it: "Laboratorio discesa del gradiente", de: "Gradientenabstieg-Labor" },
+    desc: { en: "Roll down a loss valley. Too big a learning rate and you diverge.", it: "Scendi in una valle di loss. Learning rate troppo grande e divergi.", de: "Rolle in ein Verlusttal. Zu große Lernrate und du divergierst." } },
+  { id: "knn", icon: "📍", Component: KnnLab,
+    title: { en: "KNN Playground", it: "Playground KNN", de: "KNN Playground" },
+    desc: { en: "Drag the query point, change K, toggle scaling, watch the vote.", it: "Trascina il punto, cambia K, attiva lo scaling, guarda il voto.", de: "Ziehe den Punkt, ändere K, schalte Skalierung um, sieh die Abstimmung." } },
+  { id: "cnn", icon: "🖼️", Component: CnnLab,
+    title: { en: "CNN Convolution Lab", it: "Laboratorio convoluzione CNN", de: "CNN-Faltungs-Labor" },
+    desc: { en: "Slide a kernel over an image and see every multiplication.", it: "Fai scorrere un kernel sull'immagine e guarda ogni moltiplicazione.", de: "Schiebe einen Kernel über ein Bild und sieh jede Multiplikation." } },
+  { id: "attention", icon: "👀", Component: AttentionLab,
+    title: { en: "Attention Explorer", it: "Esploratore di attenzione", de: "Attention-Explorer" },
+    desc: { en: "Click a token: who does it look at, and by how much? Real Q/K/V math.", it: "Clicca un token: chi guarda, e quanto? Matematica Q/K/V vera.", de: "Klicke ein Token: wen sieht es an, und wie stark? Echte Q/K/V-Mathematik." } },
+  { id: "agent", icon: "🤖", Component: AgentLab,
+    title: { en: "Agent Simulator (MCP + harness)", it: "Simulatore agente (MCP + harness)", de: "Agenten-Simulator (MCP + Harness)" },
+    desc: { en: "Run an agent step by step. Survive prompt injection with guardrails.", it: "Guida un agente passo-passo. Sopravvivi alla prompt injection con i guardrail.", de: "Steuere einen Agenten Schritt für Schritt. Überlebe Prompt Injection mit Guardrails." } },
+] as const;
+type LabId = (typeof LABS)[number]["id"];
+const CONCEPT_LAB: Record<string, LabId> = {
+  "knn": "knn", "gradient-descent": "gradient", "learning-rate": "gradient",
+  "backpropagation": "neural", "perceptrons-neurons": "neural", "weights-biases": "neural",
+  "activation-functions": "neural", "loss-functions": "neural", "multilayer-perceptrons": "neural",
+  "overfitting-underfitting": "neural", "cnn": "cnn",
+  "attention-mechanism": "attention", "transformers": "attention",
+  "ai-agents": "agent", "agentic-loop": "agent", "tool-use": "agent",
+  "model-context-protocol": "agent", "mcp-servers": "agent", "agent-harness": "agent",
+  "prompt-injection": "agent", "guardrails": "agent",
+};
 
 const STORAGE_KEY = "ai-teacher-v1";
 const LESSON_XP = 20;
@@ -34,7 +74,7 @@ export default function App() {
   const [completed, setCompleted] = useState<string[]>([]);
   const [xpMap, setXpMap] = useState<Record<string, number>>({});
   const [exploreAll, setExploreAll] = useState(false);
-  const [view, setView] = useState<{ type: "map" } | { type: "step"; index: number }>({ type: "map" });
+  const [view, setView] = useState<{ type: "map" } | { type: "step"; index: number } | { type: "lab"; id: LabId }>({ type: "map" });
   const [query, setQuery] = useState("");
   const [confetti, setConfetti] = useState(0);
   const [hydrated, setHydrated] = useState(false);
@@ -60,7 +100,8 @@ export default function App() {
   const totalXp = useMemo(() => Object.values(xpMap).reduce((a, b) => a + b, 0), [xpMap]);
   const level = 1 + Math.floor(totalXp / 300);
   const firstIncomplete = PATH.findIndex((s) => !completedSet.has(stepKey(s)));
-  const progressPct = Math.round((completed.length / PATH.length) * 100);
+  const pathDone = PATH.filter((s) => completedSet.has(stepKey(s))).length;
+  const progressPct = Math.round((pathDone / PATH.length) * 100);
 
   const isUnlocked = (index: number) =>
     exploreAll || completedSet.has(stepKey(PATH[index])) || index <= (firstIncomplete === -1 ? PATH.length : firstIncomplete);
@@ -74,6 +115,20 @@ export default function App() {
     setTimeout(() => setConfetti(0), 2200);
   };
 
+  const awardLab = (id: LabId) => {
+    const key = `lab:${id}`;
+    if (completedSet.has(key)) return;
+    setCompleted((c) => [...c, key]);
+    setXpMap((m) => ({ ...m, [key]: LAB_XP }));
+    setConfetti(Date.now());
+    setTimeout(() => setConfetti(0), 2200);
+  };
+
+  const openLab = (id: LabId) => {
+    setView({ type: "lab", id });
+    requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth" }));
+  };
+
   const openStep = (index: number) => {
     setView({ type: "step", index });
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth" }));
@@ -84,7 +139,7 @@ export default function App() {
     { id: "explorer", icon: "🗂️", earned: completedSet.has("challenge:data-lab") },
     { id: "builder", icon: "🧠", earned: completedSet.has("challenge:neural") },
     { id: "architect", icon: "🤖", earned: completedSet.has("challenge:agent") },
-    { id: "champion", icon: "🏆", earned: completed.length >= PATH.length },
+    { id: "champion", icon: "🏆", earned: pathDone >= PATH.length },
   ] as const;
 
   const stepTitle = (step: PathStep): string =>
@@ -125,7 +180,7 @@ export default function App() {
         <div className="hud">
           <span className="hud-item">⭐ {totalXp} {t.xp}</span>
           <span className="hud-item">🏅 {t.level} {level}</span>
-          <span className="hud-item hide-mobile">{completed.length}/{PATH.length}</span>
+          <span className="hud-item hide-mobile">{pathDone}/{PATH.length}</span>
         </div>
         <nav className="lang-switch" aria-label="Language">
           {LANGS.map((l) => (
@@ -145,7 +200,7 @@ export default function App() {
             <div className="hero-actions">
               <button className="btn primary big"
                 onClick={() => openStep(firstIncomplete === -1 ? 0 : firstIncomplete)}>
-                {completed.length === 0 ? t.start : t.continueJourney} →
+                {pathDone === 0 ? t.start : t.continueJourney} →
               </button>
               <label className="explore-toggle">
                 <input type="checkbox" checked={exploreAll} onChange={(e) => setExploreAll(e.target.checked)} />
@@ -154,7 +209,7 @@ export default function App() {
             </div>
             <div className="progress-wrap" aria-label={t.progress}>
               <div className="progress-bar"><div style={{ width: `${progressPct}%` }} /></div>
-              <span>{t.progress}: {progressPct}% · {CONCEPTS.length} {t.lesson.toLowerCase()}s · 6 {t.challenge.toLowerCase()}s</span>
+              <span>{t.progress}: {progressPct}% · {CONCEPTS.length} {t.lesson.toLowerCase()}s · 6 {t.challenge.toLowerCase()}s · {LABS.length} {t.lab.toLowerCase()}s</span>
             </div>
             <div className="badges" aria-label={t.badges}>
               {badges.map((b) => (
@@ -167,6 +222,25 @@ export default function App() {
             <input className="search" type="search" value={query}
               placeholder={t.searchPlaceholder}
               onChange={(e) => setQuery(e.target.value)} />
+          </section>
+
+          <section className="chapter labs-section">
+            <h2><span className="chapter-num">🧪 {t.lab}</span> {t.labsTitle}</h2>
+            <p className="hint" style={{ marginBottom: 16 }}>{t.labsSub}</p>
+            <div className="path-grid">
+              {LABS.map((lab) => {
+                const done = completedSet.has(`lab:${lab.id}`);
+                return (
+                  <button key={lab.id} className={`node lab-node ${done ? "done" : ""}`}
+                    onClick={() => openLab(lab.id)}>
+                    <span className="node-icon">{done ? "✅" : lab.icon}</span>
+                    <span className="node-title">{lab.title[lang]}</span>
+                    <span className="hint">{lab.desc[lang]}</span>
+                    <span className="node-meta">{t.lab} · {LAB_XP} XP</span>
+                  </button>
+                );
+              })}
+            </div>
           </section>
 
           {t.chapters.map((chapterName, chapterIdx) => {
@@ -218,6 +292,15 @@ export default function App() {
             )}
           </footer>
         </main>
+      ) : view.type === "lab" ? (
+        <LabView
+          key={`${view.id}-${lang}`}
+          id={view.id}
+          lang={lang}
+          alreadyDone={completedSet.has(`lab:${view.id}`)}
+          onComplete={() => awardLab(view.id)}
+          onBack={() => setView({ type: "map" })}
+        />
       ) : (
         <StepView
           key={`${stepKey(PATH[view.index])}-${lang}`}
@@ -228,6 +311,7 @@ export default function App() {
           onAward={(xp) => award(PATH[view.index], xp)}
           onBack={() => setView({ type: "map" })}
           onNext={() => openStep(view.index + 1)}
+          onOpenLab={openLab}
         />
       )}
     </div>
@@ -245,7 +329,30 @@ function challengeChapter(id: string): number {
   }
 }
 
-function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext }: {
+function LabView({ id, lang, alreadyDone, onComplete, onBack }: {
+  id: LabId; lang: Lang; alreadyDone: boolean;
+  onComplete: () => void; onBack: () => void;
+}) {
+  const t = UI[lang];
+  const lab = LABS.find((l) => l.id === id)!;
+  const Component = lab.Component;
+  const [justEarned, setJustEarned] = useState(false);
+  return (
+    <main className="step-view">
+      <button className="btn ghost" onClick={onBack}>← {t.backToLabs}</button>
+      <h1>{lab.icon} {lab.title[lang]}</h1>
+      <Component lang={lang} onComplete={() => { if (!alreadyDone) setJustEarned(true); onComplete(); }} />
+      {(alreadyDone || justEarned) && (
+        <div className="step-footer">
+          {justEarned && <p className="earned">🎉 {t.youEarned} <strong>+{LAB_XP} XP</strong></p>}
+          <button className="btn primary big" onClick={onBack}>← {t.backToLabs}</button>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab }: {
   step: PathStep;
   lang: Lang;
   alreadyDone: boolean;
@@ -253,6 +360,7 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext }:
   onAward: (xp: number) => void;
   onBack: () => void;
   onNext: () => void;
+  onOpenLab: (id: LabId) => void;
 }) {
   const t = UI[lang];
   const [justEarned, setJustEarned] = useState<number | null>(null);
@@ -269,7 +377,7 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext }:
       <button className="btn ghost" onClick={onBack}>← {t.backToMap}</button>
       <h1>{step.kind === "challenge" ? "⚔️ " : ""}{title}</h1>
       {step.kind === "lesson"
-        ? <Lesson conceptId={step.conceptId} lang={lang} onComplete={complete} />
+        ? <Lesson conceptId={step.conceptId} lang={lang} onComplete={complete} onOpenLab={onOpenLab} />
         : <Challenge id={step.challengeId} lang={lang} onComplete={(xp) => complete(xp)} />}
       {(alreadyDone || justEarned !== null) && (
         <div className="step-footer">
@@ -283,8 +391,9 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext }:
   );
 }
 
-function Lesson({ conceptId, lang, onComplete }: {
+function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
   conceptId: string; lang: Lang; onComplete: (xp: number) => void;
+  onOpenLab: (id: LabId) => void;
 }) {
   const t = UI[lang];
   const concept = CONCEPT_BY_ID[conceptId];
@@ -308,11 +417,25 @@ function Lesson({ conceptId, lang, onComplete }: {
   return (
     <article className="lesson">
       <p className="lesson-meta">{t.chapter} {concept.chapter + 1} · {t.chapters[concept.chapter]}</p>
-      <figure className="animation-box" style={{ ["--node-color" as string]: concept.color }}>
-        <ConceptAnimation key={replay} anim={concept.anim} color={concept.color} icon={concept.icon} />
-        <figcaption>{text.caption}</figcaption>
-        <button className="btn small" onClick={() => setReplay((r) => r + 1)}>↻ {t.replay}</button>
-      </figure>
+      {EXPLAINER_IDS.includes(conceptId) ? (
+        <figure className="animation-box" style={{ ["--node-color" as string]: concept.color }}>
+          <Explainer conceptId={conceptId} lang={lang} />
+          <figcaption>{text.caption}</figcaption>
+        </figure>
+      ) : (
+        <figure className="animation-box" style={{ ["--node-color" as string]: concept.color }}>
+          <ConceptAnimation key={replay} anim={concept.anim} color={concept.color} icon={concept.icon} />
+          <figcaption>{text.caption}</figcaption>
+          <button className="btn small" onClick={() => setReplay((r) => r + 1)}>↻ {t.replay}</button>
+        </figure>
+      )}
+      {CONCEPT_LAB[conceptId] && (
+        <p style={{ marginTop: 16 }}>
+          <button className="btn primary" onClick={() => onOpenLab(CONCEPT_LAB[conceptId])}>
+            🧪 {t.openLab}: {LABS.find((l) => l.id === CONCEPT_LAB[conceptId])!.title[lang]} →
+          </button>
+        </p>
+      )}
 
       <section><h3>💡 {t.idea30}</h3><p>{text.idea}</p></section>
       <section><h3>🌍 {t.realExample}</h3><p>{text.example}</p></section>
