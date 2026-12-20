@@ -10,6 +10,7 @@ import {
 import { L } from "./scenes/types";
 import SceneViz from "./scenes/SceneViz";
 import "./base.css";
+import Narrator from "./Narrator";
 
 const UI = {
   intro: L("Base path · 20 lessons and 5 labs for curious minds. Finish a step to unlock the next one!",
@@ -126,22 +127,29 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
       <p className="lesson-meta">
         {UI.chapter[lang]} {lesson.chapter + 1} · {BASE_CHAPTERS[lesson.chapter].title[lang]} · 15 XP (+5)
       </p>
+      <Narrator lang={lang} sections={[
+        { heading: UI.idea[lang], text: text.idea },
+        { heading: UI.example[lang], text: text.example },
+        { heading: UI.how[lang], text: text.steps.join(" ") },
+        { heading: UI.mistake[lang], text: text.mistake },
+        { heading: UI.remember[lang], text: text.takeaways.join(" ") },
+      ]} />
 
-      <section><h3>{UI.idea[lang]}</h3><p>{text.idea}</p></section>
-      <section><h3>{UI.example[lang]}</h3><p>{text.example}</p></section>
+      <section data-narrate="0"><h3>{UI.idea[lang]}</h3><p>{text.idea}</p></section>
+      <section data-narrate="1"><h3>{UI.example[lang]}</h3><p>{text.example}</p></section>
 
       <section>
         <ScenePlayer key={lesson.id} lesson={lesson} lang={lang} />
       </section>
 
-      <section>
+      <section data-narrate="2">
         <h3>{UI.how[lang]}</h3>
         <ol className="steps">{text.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
       </section>
 
-      <section className="mistake"><h3>{UI.mistake[lang]}</h3><p>{text.mistake}</p></section>
+      <section className="mistake" data-narrate="3"><h3>{UI.mistake[lang]}</h3><p>{text.mistake}</p></section>
 
-      <section className="takeaways">
+      <section className="takeaways" data-narrate="4">
         <h3>{UI.remember[lang]}</h3>
         <ul>{text.takeaways.map((s, i) => <li key={i}>{s}</li>)}</ul>
       </section>

@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import type { Lang } from "../data/types";
-import { CONCEPT_BY_ID, PATH, stepKey } from "../data/concepts";
+import { CONCEPT_META_BY_ID, PATH, stepKey } from "../data/concepts-meta";
 import { LAB_BY_ID } from "../data/labs";
-import { BASE_CHAPTERS, BASE_LABS, BASE_LESSONS, BASE_PATH, baseStepKey } from "../data/base";
+import {
+  BASE_CHAPTER_TITLES, BASE_LAB_META, BASE_LESSON_META, BASE_PATH, baseStepKey,
+} from "../data/base-meta";
+import { authClient } from "../lib/auth/client";
 import { UI } from "../data/i18n";
 import { activeBookmarks, type Extras } from "../lib/extras";
 import { chapterStats, levelForXp, levelProgress, streakDays, totalActiveDays, xpToNextLevel } from "../lib/stats";
@@ -26,6 +29,18 @@ const TEXT = {
     certLocked: "Complete a chapter or a whole path to unlock a printable certificate.",
     copied: "Copied to clipboard ✅",
     open: "Open",
+    account: "Your account & data",
+    exportData: "Download my data (JSON)",
+    exportHint: "Profile, progress, XP, review cards, bookmarks and activity — everything stored about you.",
+    deleteAccount: "Delete account and data",
+    deleteHint: "This permanently deletes your progress, XP, review cards and bookmarks. There is no undo.",
+    deleteStep1: "I understand, continue",
+    deleteType: "Type DELETE to confirm",
+    deleteConfirm: "Delete forever",
+    cancel: "Cancel",
+    deleting: "Deleting…",
+    deleteFailed: "Deletion failed. Please try again.",
+    authRemains: "Your learning data was deleted. The sign-in account itself could not be deleted automatically; you have been signed out. Contact us to remove it fully.",
   },
   it: {
     title: "Profilo e statistiche", back: "Torna alla mappa",
@@ -43,6 +58,18 @@ const TEXT = {
     certLocked: "Completa un capitolo o un intero percorso per sbloccare un certificato stampabile.",
     copied: "Copiato negli appunti ✅",
     open: "Apri",
+    account: "Il tuo account e i tuoi dati",
+    exportData: "Scarica i miei dati (JSON)",
+    exportHint: "Profilo, progressi, XP, flashcard, segnalibri e attività: tutto ciò che è salvato su di te.",
+    deleteAccount: "Cancella account e dati",
+    deleteHint: "Cancella per sempre progressi, XP, flashcard e segnalibri. Non si può annullare.",
+    deleteStep1: "Ho capito, continua",
+    deleteType: "Scrivi DELETE per confermare",
+    deleteConfirm: "Cancella per sempre",
+    cancel: "Annulla",
+    deleting: "Cancellazione…",
+    deleteFailed: "Cancellazione non riuscita. Riprova.",
+    authRemains: "I tuoi dati di apprendimento sono stati cancellati. L'account di accesso non è stato cancellato automaticamente; sei stato disconnesso. Contattaci per rimuoverlo del tutto.",
   },
   de: {
     title: "Profil & Statistiken", back: "Zurück zur Karte",
@@ -60,12 +87,24 @@ const TEXT = {
     certLocked: "Schließe ein Kapitel oder einen ganzen Weg ab, um ein druckbares Zertifikat freizuschalten.",
     copied: "In Zwischenablage kopiert ✅",
     open: "Öffnen",
+    account: "Dein Konto & deine Daten",
+    exportData: "Meine Daten herunterladen (JSON)",
+    exportHint: "Profil, Fortschritt, XP, Wiederholungskarten, Lesezeichen und Aktivität — alles, was über dich gespeichert ist.",
+    deleteAccount: "Konto und Daten löschen",
+    deleteHint: "Löscht Fortschritt, XP, Karten und Lesezeichen endgültig. Kein Zurück.",
+    deleteStep1: "Verstanden, weiter",
+    deleteType: "Tippe DELETE zur Bestätigung",
+    deleteConfirm: "Endgültig löschen",
+    cancel: "Abbrechen",
+    deleting: "Löschen…",
+    deleteFailed: "Löschen fehlgeschlagen. Bitte erneut versuchen.",
+    authRemains: "Deine Lerndaten wurden gelöscht. Das Anmeldekonto selbst konnte nicht automatisch gelöscht werden; du wurdest abgemeldet. Kontaktiere uns für die vollständige Entfernung.",
   },
 } as const;
 
 export interface BadgeInfo { icon: string; name: string; earned: boolean }
 
-export default function Profile({ lang, userName, completed, xpMap, extras, badges, onBack, onOpenKey }: {
+export default function Profile({ lang, userName, completed, xpMap, extras, badges, onBack, onOpenKey, onAccountDeleted }: {
   lang: Lang;
   userName: string;
   completed: ReadonlySet<string>;
@@ -74,9 +113,56 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
   badges: BadgeInfo[];
   onBack: () => void;
   onOpenKey: (key: string) => void;
+  onAccountDeleted: () => void;
 }) {
   const t = TEXT[lang];
   const [copied, setCopied] = useState(false);
+  const [deleteStep, setDeleteStep] = useState<0 | 1 | 2>(0);
+  const [deleteText, setDeleteText] = useState("");
+  const [deleteState, setDeleteState] = useState<"idle" | "working" | "failed" | "auth-remains">("idle");
+
+  const exportData = async () => {
+    const res = await fetch("/api/account", { credentials: "same-origin" });
+    if (!res.ok) return;
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "ai-teacher-my-data.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const deleteAccount = async () => {
+    setDeleteState("working");
+    try {
+      const res = await fetch("/api/account", {
+        method: "DELETE", credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ confirmation: deleteText }),
+      });
+      if (!res.ok) throw new Error("delete failed");
+    } catch {
+      setDeleteState("failed");
+      return;
+    }
+    // App data is gone; now try deleting the Neon Auth user itself.
+    // Better Auth only allows this when enabled server-side (and may
+    // require a password for credential accounts), so a failure here
+    // must be reported honestly instead of pretending full deletion.
+    let authDeleted = false;
+    try {
+      const result = await authClient.deleteUser({});
+      authDeleted = !result?.error;
+    } catch { /* fall through */ }
+    if (authDeleted) {
+      onAccountDeleted();
+      return;
+    }
+    try { await authClient.signOut(); } catch { /* still leave */ }
+    setDeleteState("auth-remains");
+    setTimeout(onAccountDeleted, 6000);
+  };
   const [certWhat, setCertWhat] = useState<string | null>(null);
 
   const totalXp = Object.values(xpMap).reduce((a, b) => a + b, 0);
@@ -89,18 +175,18 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
     const groups: string[][] = Array.from({ length: 10 }, () => []);
     for (const step of PATH) {
       const chapter = step.kind === "lesson"
-        ? CONCEPT_BY_ID[step.conceptId].chapter
+        ? CONCEPT_META_BY_ID[step.conceptId].chapter
         : LAB_BY_ID[step.labId].chapter;
       groups[chapter].push(stepKey(step));
     }
     return groups;
   }, []);
   const baseStepsByChapter = useMemo(() => {
-    const groups: string[][] = Array.from({ length: BASE_CHAPTERS.length }, () => []);
+    const groups: string[][] = Array.from({ length: BASE_CHAPTER_TITLES.length }, () => []);
     for (const step of BASE_PATH) {
       const chapter = step.kind === "lesson"
-        ? BASE_LESSONS.find((l) => l.id === step.id)!.chapter
-        : BASE_LABS.find((l) => l.id === step.id)!.chapter;
+        ? BASE_LESSON_META.find((l) => l.id === step.id)!.chapter
+        : BASE_LAB_META.find((l) => l.id === step.id)!.chapter;
       groups[chapter].push(baseStepKey(step));
     }
     return groups;
@@ -120,7 +206,7 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
   }
   baseStats.forEach((s) => {
     if (s.done === s.total && s.total > 0) {
-      const name = BASE_CHAPTERS[s.chapter].title[lang];
+      const name = BASE_CHAPTER_TITLES[s.chapter].title[lang];
       certOptions.push({
         id: `base-ch${s.chapter}`,
         label: `${t.base} · ${t.chapter} ${s.chapter + 1}`,
@@ -141,13 +227,13 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
   const selectedCert = certOptions.find((c) => c.id === certWhat) ?? certOptions[0] ?? null;
 
   const keyTitle = (key: string): string => {
-    if (key.startsWith("lesson:")) return CONCEPT_BY_ID[key.slice(7)]?.text[lang].title ?? key;
+    if (key.startsWith("lesson:")) return CONCEPT_META_BY_ID[key.slice(7)]?.title[lang] ?? key;
     if (key.startsWith("lab:")) return LAB_BY_ID[key.slice(4)]?.title[lang] ?? key;
     if (key.startsWith("base-lesson:")) {
-      return BASE_LESSONS.find((l) => l.id === key.slice(12))?.text[lang].title ?? key;
+      return BASE_LESSON_META.find((l) => l.id === key.slice(12))?.title[lang] ?? key;
     }
     if (key.startsWith("base-lab:")) {
-      return BASE_LABS.find((l) => l.id === key.slice(9))?.title[lang] ?? key;
+      return BASE_LAB_META.find((l) => l.id === key.slice(9))?.title[lang] ?? key;
     }
     return key;
   };
@@ -204,7 +290,7 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
       </div>
 
       <h3>🌱 {t.base} — {baseDone}/{BASE_PATH.length}</h3>
-      {chapterRows(baseStats, BASE_CHAPTERS.map((c) => c.title[lang]))}
+      {chapterRows(baseStats, BASE_CHAPTER_TITLES.map((c) => c.title[lang]))}
       <h3>🚀 {t.advanced} — {advDone}/{PATH.length}</h3>
       {chapterRows(advStats, [...UI[lang].chapters])}
 
@@ -264,6 +350,57 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
           </div>
         </div>
       )}
+
+      <h3>🔐 {t.account}</h3>
+      <p className="hint">{t.exportHint}</p>
+      <div className="button-row">
+        <button type="button" className="btn" onClick={exportData}>
+          ⬇️ {t.exportData}
+        </button>
+      </div>
+      <div className="danger-zone">
+        <strong>{t.deleteAccount}</strong>
+        <p className="hint">{t.deleteHint}</p>
+        {deleteState === "auth-remains" ? (
+          <p className="feedback bad" role="status">{t.authRemains}</p>
+        ) : deleteStep === 0 ? (
+          <button type="button" className="btn danger" onClick={() => setDeleteStep(1)}>
+            {t.deleteAccount}
+          </button>
+        ) : deleteStep === 1 ? (
+          <div className="button-row">
+            <button type="button" className="btn danger" onClick={() => setDeleteStep(2)}>
+              {t.deleteStep1}
+            </button>
+            <button type="button" className="btn ghost" onClick={() => setDeleteStep(0)}>
+              {t.cancel}
+            </button>
+          </div>
+        ) : (
+          <div>
+            <label>
+              {t.deleteType}
+              <input className="search" type="text" value={deleteText}
+                autoComplete="off" aria-label={t.deleteType}
+                onChange={(e) => setDeleteText(e.target.value)} />
+            </label>
+            <div className="button-row">
+              <button type="button" className="btn danger"
+                disabled={deleteText.trim().toUpperCase() !== "DELETE" || deleteState === "working"}
+                onClick={deleteAccount}>
+                {deleteState === "working" ? t.deleting : t.deleteConfirm}
+              </button>
+              <button type="button" className="btn ghost"
+                onClick={() => { setDeleteStep(0); setDeleteText(""); }}>
+                {t.cancel}
+              </button>
+            </div>
+            {deleteState === "failed" && (
+              <p className="feedback bad" role="status">{t.deleteFailed}</p>
+            )}
+          </div>
+        )}
+      </div>
     </main>
   );
 }

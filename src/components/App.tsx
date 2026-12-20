@@ -2,8 +2,12 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
-import type { Lang, PathStep } from "../data/types";
-import { CONCEPT_BY_ID, CONCEPTS, PATH, stepKey } from "../data/concepts";
+import type { Concept, Lang, PathStep } from "../data/types";
+import { CONCEPT_META, CONCEPT_META_BY_ID, PATH, stepKey } from "../data/concepts-meta";
+import { loadConcept } from "../lib/load-concept";
+import Narrator from "./Narrator";
+import { applyDailyAction, dailyChallenge, dailyStatus, type DailyAction } from "../lib/daily";
+import { dueCount } from "../lib/review";
 import { CONCEPT_LAB, LABS, LAB_BY_ID } from "../data/labs";
 import { LANGS, UI } from "../data/i18n";
 import type { LabProps } from "./labs/shared";
@@ -13,7 +17,7 @@ import {
   type Extras,
 } from "../lib/extras";
 import { gradeCard } from "../lib/review";
-import { BASE_PATH, baseStepKey } from "../data/base";
+import { BASE_LAB_META, BASE_LESSON_META, BASE_PATH, baseStepKey } from "../data/base-meta";
 
 /**
  * Labs ARE the chapter-end challenges. Every lab, the flagship explainer
@@ -51,16 +55,35 @@ const LAB_COMPONENTS: Record<string, ComponentType<LabProps>> = {
 
 const Explainer = dynamic(() => import("./Explainer"), { ssr: false, loading });
 const Review = dynamic(() => import("./Review"), { ssr: false, loading });
+const Glossary = dynamic(() => import("./Glossary"), { ssr: false, loading });
 const Profile = dynamic(() => import("./Profile"), { ssr: false, loading });
 const Search = dynamic(() => import("./Search"), { ssr: false, loading });
 
 const EXTRA_TEXT = {
   en: { review: "Review", profile: "Profile & stats", bookmark: "Bookmark", bookmarked: "Bookmarked",
-    all: "All", done: "Done", todo: "To do", marked: "Bookmarked" },
+    all: "All", done: "Done", todo: "To do", marked: "Bookmarked", glossary: "Glossary",
+    daily: "Daily challenge", dailyDone: "Done for today", dailyBonus: "bonus",
+    dailyReview: (n: number) => `Grade ${n} review cards`,
+    dailyLesson: (title: string) => `Complete the lesson: ${title}`,
+    dailyLab: (title: string) => `Complete the lab challenge: ${title}`,
+    dailyBookmark: "Bookmark a lesson or lab you want to revisit",
+    dailyGo: "Go", loadingLesson: "Loading lesson…" },
   it: { review: "Ripasso", profile: "Profilo e statistiche", bookmark: "Segnalibro", bookmarked: "Salvato",
-    all: "Tutto", done: "Completate", todo: "Da fare", marked: "Segnalibri" },
+    all: "Tutto", done: "Completate", todo: "Da fare", marked: "Segnalibri", glossary: "Glossario",
+    daily: "Sfida del giorno", dailyDone: "Fatta per oggi", dailyBonus: "bonus",
+    dailyReview: (n: number) => `Valuta ${n} flashcard di ripasso`,
+    dailyLesson: (title: string) => `Completa la lezione: ${title}`,
+    dailyLab: (title: string) => `Completa la challenge-laboratorio: ${title}`,
+    dailyBookmark: "Salva un segnalibro su una lezione o un laboratorio da rivedere",
+    dailyGo: "Vai", loadingLesson: "Carico la lezione…" },
   de: { review: "Wiederholung", profile: "Profil & Statistiken", bookmark: "Lesezeichen", bookmarked: "Gespeichert",
-    all: "Alle", done: "Fertig", todo: "Offen", marked: "Lesezeichen" },
+    all: "Alle", done: "Fertig", todo: "Offen", marked: "Lesezeichen", glossary: "Glossar",
+    daily: "Tagesaufgabe", dailyDone: "Für heute erledigt", dailyBonus: "Bonus",
+    dailyReview: (n: number) => `Bewerte ${n} Wiederholungskarten`,
+    dailyLesson: (title: string) => `Schließe die Lektion ab: ${title}`,
+    dailyLab: (title: string) => `Schließe die Labor-Herausforderung ab: ${title}`,
+    dailyBookmark: "Setze ein Lesezeichen bei einer Lektion oder einem Labor",
+    dailyGo: "Los", loadingLesson: "Lektion wird geladen…" },
 } as const;
 const BasePath = dynamic(() => import("./BasePath"), { ssr: false, loading });
 
@@ -142,7 +165,8 @@ export default function App() {
   const [xpMap, setXpMap] = useState<Record<string, number>>({});
   const [exploreAll, setExploreAll] = useState(false);
   const [view, setView] = useState<
-    { type: "map" } | { type: "step"; index: number } | { type: "review" } | { type: "profile" }
+    { type: "map" } | { type: "step"; index: number } | { type: "review" }
+    | { type: "profile" } | { type: "glossary" }
   >({ type: "map" });
   const [extras, setExtras] = useState<Extras>(EMPTY_EXTRAS);
   const [filter, setFilter] = useState<"all" | "done" | "todo" | "marked">("all");
@@ -239,6 +263,7 @@ export default function App() {
   const awardKey = (key: string, xp: number) => {
     setExtras((e) => markActive(e, new Date()));
     if (completedSet.has(key)) return;
+    dailyAction({ type: "step-completed", key });
     setCompleted((c) => [...c, key]);
     setXpMap((m) => ({ ...m, [key]: Math.max(m[key] ?? 0, xp) }));
     setConfetti(Date.now());
@@ -248,7 +273,52 @@ export default function App() {
 
   const bookmarks = useMemo(() => activeBookmarks(extras), [extras]);
 
+  // Daily challenge: deterministic for date+path, feasible for this user.
+  const daily = useMemo(() => {
+    const cardIds: string[] = [];
+    for (const key of completed) {
+      if (key.startsWith("lesson:")) {
+        const id = key.slice(7);
+        cardIds.push(`adv:${id}:t0`, `adv:${id}:t1`, `adv:${id}:t2`, `adv:${id}:quiz`);
+      } else if (key.startsWith("base-lesson:")) {
+        const id = key.slice(12);
+        cardIds.push(`base:${id}:t0`, `base:${id}:t1`, `base:${id}:t2`, `base:${id}:quiz`);
+      }
+    }
+    const nextAdv = PATH.find((s) => !completedSet.has(stepKey(s)));
+    const nextBase = BASE_PATH.find((s) => !completedSet.has(baseStepKey(s)));
+    const next = pathChoice === "base" ? nextBase : nextAdv;
+    const nextKey = next
+      ? pathChoice === "base"
+        ? baseStepKey(next as (typeof BASE_PATH)[number])
+        : stepKey(next as PathStep)
+      : null;
+    return dailyChallenge(new Date(), {
+      path: pathChoice ?? "advanced",
+      dueCards: dueCount(cardIds, extras.review, Date.now()),
+      nextLessonKey: next && next.kind === "lesson" ? nextKey : null,
+      nextLabKey: next && next.kind === "lab" ? nextKey : null,
+    });
+  }, [completed, completedSet, extras.review, pathChoice]);
+  const dailyState = dailyStatus(extras, new Date(), daily);
+
+  const dailyAction = (action: DailyAction) => {
+    setExtras((e) => {
+      const { extras: next, justCompleted } = applyDailyAction(
+        e, new Date(), daily, action, Date.now());
+      if (justCompleted) {
+        const day = new Date();
+        const key = `daily:${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
+        setXpMap((m) => ({ ...m, [key]: Math.max(m[key] ?? 0, daily.bonusXp) }));
+        setConfetti(Date.now());
+        setTimeout(() => setConfetti(0), 2200);
+      }
+      return markActive(next, new Date());
+    });
+  };
+
   const toggleBookmark = (key: string) => {
+    if (!bookmarks.has(key)) dailyAction({ type: "bookmark-added" });
     const now = Date.now();
     setExtras((e) => ({
       ...e,
@@ -260,6 +330,7 @@ export default function App() {
   };
 
   const gradeReview = (cardId: string, known: boolean) => {
+    dailyAction({ type: "review-graded" });
     setExtras((e) => markActive({
       ...e,
       review: { ...e.review, [cardId]: gradeCard(e.review[cardId], known, Date.now()) },
@@ -320,23 +391,23 @@ export default function App() {
 
   const stepTitle = (step: PathStep): string =>
     step.kind === "lesson"
-      ? CONCEPT_BY_ID[step.conceptId].text[lang].title
+      ? CONCEPT_META_BY_ID[step.conceptId].title[lang]
       : LAB_BY_ID[step.labId].title[lang];
 
   const stepChapter = (step: PathStep): number =>
     step.kind === "lesson"
-      ? CONCEPT_BY_ID[step.conceptId].chapter
+      ? CONCEPT_META_BY_ID[step.conceptId].chapter
       : LAB_BY_ID[step.labId].chapter;
 
   const matches = (step: PathStep) => {
     if (!query.trim()) return true;
     const q = query.trim().toLowerCase();
     if (step.kind === "lab") return stepTitle(step).toLowerCase().includes(q) || step.labId.includes(q);
-    const c = CONCEPT_BY_ID[step.conceptId];
+    const c = CONCEPT_META_BY_ID[step.conceptId];
     return (
       c.id.includes(q) ||
-      c.text.en.title.toLowerCase().includes(q) ||
-      c.text[lang].title.toLowerCase().includes(q)
+      c.title.en.toLowerCase().includes(q) ||
+      c.title[lang].toLowerCase().includes(q)
     );
   };
 
@@ -416,12 +487,19 @@ export default function App() {
       ) : view.type === "review" ? (
         <Review lang={lang} completed={completedSet} extras={extras}
           onGrade={gradeReview} onBack={() => setView({ type: "map" })} />
+      ) : view.type === "glossary" ? (
+        <Glossary lang={lang} onBack={() => setView({ type: "map" })}
+          onOpenKey={openKey} />
       ) : view.type === "profile" ? (
         <Profile lang={lang}
           userName={user?.name || user?.email || CHOOSER[lang].profile}
           completed={completedSet} xpMap={xpMap} extras={extras}
           badges={badges.map((b) => ({ icon: b.icon, name: t.badgeNames[b.id], earned: b.earned }))}
-          onBack={() => setView({ type: "map" })} onOpenKey={openKey} />
+          onBack={() => setView({ type: "map" })} onOpenKey={openKey}
+          onAccountDeleted={() => {
+            try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+            window.location.assign("/");
+          }} />
       ) : pathChoice === "base" ? (
         <main>
           <section className="hero">
@@ -437,8 +515,16 @@ export default function App() {
               <button type="button" className="btn" onClick={() => setView({ type: "profile" })}>
                 👤 {EXTRA_TEXT[lang].profile}
               </button>
+              <button type="button" className="btn" onClick={() => setView({ type: "glossary" })}>
+                📖 {EXTRA_TEXT[lang].glossary}
+              </button>
             </div>
           </section>
+          <DailyCard lang={lang} daily={daily} state={dailyState}
+            onGo={() => {
+              if (daily.kind === "review") setView({ type: "review" });
+              else if (daily.openKey) openKey(daily.openKey);
+            }} />
           <BasePath key={baseOpenIndex ?? "map"} lang={lang} completed={completedSet}
             xpMap={xpMap} award={awardKey} exploreAll={exploreAll}
             openIndex={baseOpenIndex} bookmarks={bookmarks}
@@ -471,10 +557,19 @@ export default function App() {
               <button type="button" className="btn" onClick={() => setView({ type: "profile" })}>
                 👤 {EXTRA_TEXT[lang].profile}
               </button>
+              <button type="button" className="btn" onClick={() => setView({ type: "glossary" })}>
+                📖 {EXTRA_TEXT[lang].glossary}
+              </button>
             </div>
+
+          <DailyCard lang={lang} daily={daily} state={dailyState}
+            onGo={() => {
+              if (daily.kind === "review") setView({ type: "review" });
+              else if (daily.openKey) openKey(daily.openKey);
+            }} />
             <div className="progress-wrap" aria-label={t.progress}>
               <div className="progress-bar"><div style={{ width: `${progressPct}%` }} /></div>
-              <span>{t.progress}: {progressPct}% · {CONCEPTS.length} {t.lesson.toLowerCase()}s · {LABS.length} 🧪 {t.challenge.toLowerCase()}s</span>
+              <span>{t.progress}: {progressPct}% · {CONCEPT_META.length} {t.lesson.toLowerCase()}s · {LABS.length} 🧪 {t.challenge.toLowerCase()}s</span>
             </div>
             <div className="badges" aria-label={t.badges}>
               {badges.map((b) => (
@@ -527,7 +622,7 @@ export default function App() {
                     const done = completedSet.has(key);
                     const unlocked = isUnlocked(index);
                     const isLab = step.kind === "lab";
-                    const concept = step.kind === "lesson" ? CONCEPT_BY_ID[step.conceptId] : null;
+                    const concept = step.kind === "lesson" ? CONCEPT_META_BY_ID[step.conceptId] : null;
                     const lab = step.kind === "lab" ? LAB_BY_ID[step.labId] : null;
                     return (
                       <button key={key}
@@ -578,6 +673,51 @@ export default function App() {
   );
 }
 
+function DailyCard({ lang, daily, state, onGo }: {
+  lang: Lang;
+  daily: ReturnType<typeof dailyChallenge>;
+  state: ReturnType<typeof dailyStatus>;
+  onGo: () => void;
+}) {
+  const x = EXTRA_TEXT[lang];
+  const titleFor = (key: string | null): string => {
+    if (!key) return "";
+    if (key.startsWith("lesson:")) return CONCEPT_META_BY_ID[key.slice(7)]?.title[lang] ?? key;
+    if (key.startsWith("lab:")) return LAB_BY_ID[key.slice(4)]?.title[lang] ?? key;
+    if (key.startsWith("base-lesson:")) {
+      return BASE_LESSON_META.find((l) => l.id === key.slice(12))?.title[lang] ?? key;
+    }
+    if (key.startsWith("base-lab:")) {
+      return BASE_LAB_META.find((l) => l.id === key.slice(9))?.title[lang] ?? key;
+    }
+    return key;
+  };
+  const label =
+    daily.kind === "review" ? x.dailyReview(daily.target)
+    : daily.kind === "lesson" ? x.dailyLesson(titleFor(daily.openKey))
+    : daily.kind === "lab" ? x.dailyLab(titleFor(daily.openKey))
+    : x.dailyBookmark;
+  return (
+    <section className="daily-card" aria-label={x.daily}>
+      <span className="daily-icon" aria-hidden="true">{state.done ? "✅" : "🎯"}</span>
+      <div className="daily-body">
+        <strong>{x.daily}</strong>
+        <span>{label}</span>
+        <span className="hint">
+          {state.done
+            ? `${x.dailyDone} · +${daily.bonusXp} XP ${x.dailyBonus}`
+            : `${state.progress}/${state.target} · +${daily.bonusXp} XP ${x.dailyBonus}`}
+        </span>
+      </div>
+      {!state.done && daily.kind !== "bookmark" && (
+        <button type="button" className="btn primary" onClick={onGo}>
+          {x.dailyGo} →
+        </button>
+      )}
+    </section>
+  );
+}
+
 function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab, bookmarked, onToggleBookmark }: {
   step: PathStep;
   lang: Lang;
@@ -599,7 +739,7 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
   const lab = step.kind === "lab" ? LAB_BY_ID[step.labId] : null;
   const LabComponent = step.kind === "lab" ? LAB_COMPONENTS[step.labId] : null;
   const title = step.kind === "lesson"
-    ? CONCEPT_BY_ID[step.conceptId].text[lang].title
+    ? CONCEPT_META_BY_ID[step.conceptId].title[lang]
     : lab!.title[lang];
 
   return (
@@ -635,16 +775,21 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
   onOpenLab: (labId: string) => void;
 }) {
   const t = UI[lang];
-  const concept = CONCEPT_BY_ID[conceptId];
-  const text = concept.text[lang];
+  const meta = CONCEPT_META_BY_ID[conceptId];
+  const [concept, setConcept] = useState<Concept | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadConcept(conceptId, meta.chapter).then((c) => { if (alive) setConcept(c); });
+    return () => { alive = false; };
+  }, [conceptId, meta.chapter]);
   const [picked, setPicked] = useState<number | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [solved, setSolved] = useState(false);
 
   const pick = (i: number) => {
-    if (solved) return;
+    if (solved || !concept) return;
     setPicked(i);
-    if (i === text.quiz.correct) {
+    if (i === concept.text[lang].quiz.correct) {
       setSolved(true);
       onComplete(LESSON_XP + (attempts === 0 ? FIRST_TRY_BONUS : 0));
     } else {
@@ -654,9 +799,22 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
 
   const labId = CONCEPT_LAB[conceptId];
 
+  if (!concept) {
+    return <p className="hint" role="status">{EXTRA_TEXT[lang].loadingLesson}</p>;
+  }
+  const text = concept.text[lang];
+  const narration = [
+    { heading: t.idea30, text: text.idea },
+    { heading: t.realExample, text: text.example },
+    { heading: t.howItWorks, text: text.steps.join(" ") },
+    { heading: t.commonMistake, text: text.mistake },
+    { heading: t.takeaways, text: text.takeaways.join(" ") },
+  ];
+
   return (
     <article className="lesson">
       <p className="lesson-meta">{t.chapter} {concept.chapter + 1} · {t.chapters[concept.chapter]}</p>
+      <Narrator lang={lang} sections={narration} />
       <figure className="animation-box" style={{ ["--node-color" as string]: concept.color }}>
         {FLAGSHIP.has(conceptId)
           ? <Explainer conceptId={conceptId} lang={lang} />
@@ -671,14 +829,14 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
         </p>
       )}
 
-      <section><h3>💡 {t.idea30}</h3><p>{text.idea}</p></section>
-      <section><h3>🌍 {t.realExample}</h3><p>{text.example}</p></section>
-      <section>
+      <section data-narrate="0"><h3>💡 {t.idea30}</h3><p>{text.idea}</p></section>
+      <section data-narrate="1"><h3>🌍 {t.realExample}</h3><p>{text.example}</p></section>
+      <section data-narrate="2">
         <h3>⚙️ {t.howItWorks}</h3>
         <ol className="steps">{text.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
       </section>
-      <section className="mistake"><h3>⚠️ {t.commonMistake}</h3><p>{text.mistake}</p></section>
-      <section className="takeaways">
+      <section className="mistake" data-narrate="3"><h3>⚠️ {t.commonMistake}</h3><p>{text.mistake}</p></section>
+      <section className="takeaways" data-narrate="4">
         <h3>🎒 {t.takeaways}</h3>
         <ul>{text.takeaways.map((s, i) => <li key={i}>{s}</li>)}</ul>
       </section>

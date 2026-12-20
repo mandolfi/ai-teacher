@@ -1,0 +1,673 @@
+import type { Lang } from "./types";
+
+export interface GlossaryTerm {
+  id: string;              // slug kebab-case univoco
+  term: Record<Lang, string>;
+  definition: Record<Lang, string>;  // 1-2 frasi chiare, precise, niente gergo inutile
+  /** progress key of the linked lesson, e.g. "lesson:knn" or "base-lesson:<id>" */
+  link: string;
+  path: "base" | "advanced" | "both";
+}
+
+export const GLOSSARY: GlossaryTerm[] = [
+  {
+    id: "activation-function",
+    term: { en: "Activation function", it: "Funzione di attivazione", de: "Aktivierungsfunktion" },
+    definition: {
+      en: "A non-linear function applied to a neuron's output. It lets a network learn complex patterns instead of only straight-line relationships.",
+      it: "Funzione non lineare applicata all'uscita di un neurone. Permette alla rete di imparare schemi complessi, non solo relazioni in linea retta.",
+      de: "Eine nichtlineare Funktion auf der Ausgabe eines Neurons. Sie erlaubt dem Netz, komplexe Muster statt nur geradliniger Zusammenhänge zu lernen.",
+    },
+    link: "lesson:activation-functions",
+    path: "advanced",
+  },
+  {
+    id: "agent",
+    term: { en: "Agent", it: "Agente", de: "Agent" },
+    definition: {
+      en: "A system that uses a model to perceive a situation, decide what to do and act toward a goal, often in a loop and with tools.",
+      it: "Sistema che usa un modello per osservare una situazione, decidere cosa fare e agire verso un obiettivo, spesso in un ciclo e con strumenti.",
+      de: "Ein System, das mit einem Modell eine Lage wahrnimmt, Entscheidungen trifft und auf ein Ziel hin handelt, oft in einer Schleife und mit Werkzeugen.",
+    },
+    link: "lesson:ai-agents",
+    path: "both",
+  },
+  {
+    id: "alignment",
+    term: { en: "Alignment", it: "Allineamento (alignment)", de: "Alignment (Ausrichtung)" },
+    definition: {
+      en: "Making an AI system's behaviour match human intentions, values and safety requirements, even in situations its designers did not foresee.",
+      it: "Far sì che il comportamento di un sistema di IA corrisponda a intenzioni, valori e requisiti di sicurezza umani, anche in situazioni non previste.",
+      de: "Ein KI-System so zu gestalten, dass sein Verhalten menschlichen Absichten, Werten und Sicherheitsanforderungen entspricht, auch in unvorhergesehenen Situationen.",
+    },
+    link: "lesson:alignment",
+    path: "advanced",
+  },
+  {
+    id: "attention",
+    term: { en: "Attention", it: "Attenzione (attention)", de: "Attention (Aufmerksamkeit)" },
+    definition: {
+      en: "A mechanism that weighs how relevant each part of the input is for the current step, so the model can focus on what matters most.",
+      it: "Meccanismo che pesa quanto ogni parte dell'input è rilevante per il passo corrente, così il modello si concentra su ciò che conta di più.",
+      de: "Ein Mechanismus, der gewichtet, wie relevant jeder Teil der Eingabe für den aktuellen Schritt ist, damit sich das Modell auf das Wichtigste konzentriert.",
+    },
+    link: "lesson:attention-mechanism",
+    path: "advanced",
+  },
+  {
+    id: "backpropagation",
+    term: { en: "Backpropagation", it: "Retropropagazione (backpropagation)", de: "Backpropagation" },
+    definition: {
+      en: "The algorithm that computes, layer by layer backwards through the network, how much each weight contributed to the error, so the weights can be corrected.",
+      it: "Algoritmo che calcola, strato per strato all'indietro nella rete, quanto ogni peso ha contribuito all'errore, così i pesi possono essere corretti.",
+      de: "Der Algorithmus, der Schicht für Schicht rückwärts durch das Netz berechnet, wie stark jedes Gewicht zum Fehler beigetragen hat, damit die Gewichte korrigiert werden können.",
+    },
+    link: "lesson:backpropagation",
+    path: "advanced",
+  },
+  {
+    id: "benchmark",
+    term: { en: "Benchmark", it: "Benchmark", de: "Benchmark" },
+    definition: {
+      en: "A standardised set of tasks or test data used to compare models. A benchmark score only means something for the skills that test actually measures.",
+      it: "Insieme standardizzato di compiti o dati di test per confrontare i modelli. Il punteggio vale solo per le capacità che quel test misura davvero.",
+      de: "Ein standardisierter Satz von Aufgaben oder Testdaten zum Vergleich von Modellen. Ein Benchmark-Wert sagt nur etwas über die Fähigkeiten aus, die der Test wirklich misst.",
+    },
+    link: "lesson:benchmarks",
+    path: "both",
+  },
+  {
+    id: "bias-and-fairness",
+    term: { en: "Bias and fairness", it: "Bias ed equità (fairness)", de: "Bias und Fairness" },
+    definition: {
+      en: "Bias is a systematic skew in data or in a model that can produce wrong or unequal outcomes for some groups. Fairness means checking and reducing those unequal effects.",
+      it: "Il bias è una distorsione sistematica nei dati o nel modello che può produrre risultati sbagliati o diseguali per alcuni gruppi. L'equità significa controllare e ridurre questi effetti diseguali.",
+      de: "Bias ist eine systematische Verzerrung in Daten oder im Modell, die für manche Gruppen falsche oder ungleiche Ergebnisse erzeugen kann. Fairness heißt, solche ungleichen Wirkungen zu prüfen und zu verringern.",
+    },
+    link: "lesson:bias-fairness",
+    path: "both",
+  },
+  {
+    id: "bias-variance-tradeoff",
+    term: { en: "Bias–variance tradeoff", it: "Compromesso bias-varianza", de: "Bias-Varianz-Tradeoff" },
+    definition: {
+      en: "The tension between errors from a model that is too simple (high bias) and errors from a model that reacts too strongly to the particular training data (high variance).",
+      it: "La tensione tra gli errori di un modello troppo semplice (bias alto) e quelli di un modello che reagisce troppo ai dati di addestramento specifici (varianza alta).",
+      de: "Die Spannung zwischen Fehlern eines zu einfachen Modells (hoher Bias) und Fehlern eines Modells, das zu stark auf die konkreten Trainingsdaten reagiert (hohe Varianz).",
+    },
+    link: "lesson:bias-variance-tradeoff",
+    path: "advanced",
+  },
+  {
+    id: "chunking",
+    term: { en: "Chunking", it: "Chunking (suddivisione in blocchi)", de: "Chunking" },
+    definition: {
+      en: "Splitting documents into smaller pieces before indexing them for search or RAG. Chunk size and overlap affect what can later be found and quoted.",
+      it: "Dividere i documenti in pezzi più piccoli prima di indicizzarli per la ricerca o per la RAG. Dimensione e sovrapposizione dei blocchi influenzano cosa si potrà ritrovare e citare.",
+      de: "Dokumente vor der Indexierung für Suche oder RAG in kleinere Stücke zu teilen. Chunk-Größe und Überlappung beeinflussen, was später gefunden und zitiert werden kann.",
+    },
+    link: "lesson:chunking-indexing",
+    path: "advanced",
+  },
+  {
+    id: "classification",
+    term: { en: "Classification", it: "Classificazione", de: "Klassifikation" },
+    definition: {
+      en: "Predicting which category an example belongs to, such as spam or not spam, instead of predicting a number.",
+      it: "Prevedere a quale categoria appartiene un esempio, per esempio spam o non spam, invece di prevedere un numero.",
+      de: "Vorherzusagen, zu welcher Kategorie ein Beispiel gehört, etwa Spam oder kein Spam, statt eine Zahl vorherzusagen.",
+    },
+    link: "lesson:supervised-learning",
+    path: "both",
+  },
+  {
+    id: "clustering-k-means",
+    term: { en: "Clustering (k-means)", it: "Clustering (k-means)", de: "Clustering (k-Means)" },
+    definition: {
+      en: "Grouping similar unlabelled examples together. K-means does this by repeatedly assigning each point to the nearest of k group centres and moving those centres.",
+      it: "Raggruppare esempi simili senza etichette. Il k-means lo fa assegnando ripetutamente ogni punto al più vicino tra k centri di gruppo e spostando quei centri.",
+      de: "Ähnliche Beispiele ohne Labels zu gruppieren. K-Means tut dies, indem es jeden Punkt wiederholt dem nächsten von k Gruppenzentren zuordnet und diese Zentren verschiebt.",
+    },
+    link: "lesson:k-means-clustering",
+    path: "both",
+  },
+  {
+    id: "computer-vision",
+    term: { en: "Computer vision", it: "Visione artificiale (computer vision)", de: "Computer Vision" },
+    definition: {
+      en: "The field of AI that lets computers interpret images and video, for example recognising objects, faces, text or movements.",
+      it: "Il campo dell'IA che permette ai computer di interpretare immagini e video, per esempio riconoscendo oggetti, volti, testo o movimenti.",
+      de: "Das KI-Gebiet, das Computern erlaubt, Bilder und Videos zu deuten, etwa Objekte, Gesichter, Text oder Bewegungen zu erkennen.",
+    },
+    link: "lesson:computer-vision",
+    path: "both",
+  },
+  {
+    id: "context-window",
+    term: { en: "Context window", it: "Finestra di contesto", de: "Kontextfenster (Context Window)" },
+    definition: {
+      en: "The maximum number of tokens a language model can consider at once, counting both the input it receives and the output it generates.",
+      it: "Il numero massimo di token che un modello linguistico può considerare in una volta, contando sia l'input ricevuto sia l'output generato.",
+      de: "Die maximale Anzahl von Tokens, die ein Sprachmodell auf einmal berücksichtigen kann, Eingabe und erzeugte Ausgabe zusammengezählt.",
+    },
+    link: "lesson:context-window",
+    path: "both",
+  },
+  {
+    id: "convolutional-neural-network-cnn",
+    term: { en: "Convolutional neural network (CNN)", it: "Rete neurale convoluzionale (CNN)", de: "Convolutional Neural Network (CNN)" },
+    definition: {
+      en: "A neural network that scans data such as images with small learned filters, detecting local patterns first and larger structures in deeper layers.",
+      it: "Rete neurale che scansiona dati come le immagini con piccoli filtri appresi, rilevando prima schemi locali e poi strutture più grandi negli strati profondi.",
+      de: "Ein neuronales Netz, das Daten wie Bilder mit kleinen gelernten Filtern abtastet und zuerst lokale Muster, in tieferen Schichten größere Strukturen erkennt.",
+    },
+    link: "lesson:cnn",
+    path: "advanced",
+  },
+  {
+    id: "data-leakage",
+    term: { en: "Data leakage", it: "Data leakage (fuga di dati)", de: "Data Leakage (Datenleck)" },
+    definition: {
+      en: "When information from the test data or from the future slips into training. The model then looks better in tests than it will be on truly new data.",
+      it: "Quando informazioni dai dati di test o dal futuro finiscono nell'addestramento. Il modello sembra allora migliore nei test di quanto sarà su dati davvero nuovi.",
+      de: "Wenn Informationen aus den Testdaten oder aus der Zukunft ins Training gelangen. Das Modell wirkt dann in Tests besser, als es bei wirklich neuen Daten sein wird.",
+    },
+    link: "lesson:train-validation-test-split",
+    path: "base",
+  },
+  {
+    id: "dataset-balanced-dataset",
+    term: { en: "Dataset (balanced dataset)", it: "Dataset (dataset bilanciato)", de: "Datensatz (ausgewogener Datensatz)" },
+    definition: {
+      en: "A collection of examples used to train or test a model. It is balanced when classes or groups are represented fairly enough that the model does not just favour the majority.",
+      it: "Insieme di esempi usato per addestrare o testare un modello. È bilanciato quando classi o gruppi sono rappresentati in modo abbastanza equo da non far favorire al modello solo la maggioranza.",
+      de: "Eine Sammlung von Beispielen zum Trainieren oder Testen eines Modells. Ausgewogen ist sie, wenn Klassen oder Gruppen fair genug vertreten sind, dass das Modell nicht nur die Mehrheit bevorzugt.",
+    },
+    link: "lesson:data-and-datasets",
+    path: "both",
+  },
+  {
+    id: "decision-tree",
+    term: { en: "Decision tree", it: "Albero decisionale", de: "Entscheidungsbaum" },
+    definition: {
+      en: "A model that asks a sequence of questions about the features, splitting the data at each step until it reaches a leaf with a prediction.",
+      it: "Modello che pone una sequenza di domande sulle feature, dividendo i dati a ogni passo finché arriva a una foglia con la previsione.",
+      de: "Ein Modell, das eine Folge von Fragen zu den Features stellt und die Daten bei jedem Schritt teilt, bis es ein Blatt mit einer Vorhersage erreicht.",
+    },
+    link: "lesson:decision-trees",
+    path: "both",
+  },
+  {
+    id: "embedding",
+    term: { en: "Embedding", it: "Embedding", de: "Embedding" },
+    definition: {
+      en: "A list of numbers (a vector) that represents the meaning of a word, text, image or other item, so that similar items end up close to each other.",
+      it: "Elenco di numeri (un vettore) che rappresenta il significato di una parola, un testo, un'immagine o altro, così elementi simili risultano vicini tra loro.",
+      de: "Eine Zahlenliste (ein Vektor), die die Bedeutung eines Worts, Texts, Bilds oder anderen Elements darstellt, sodass ähnliche Elemente nahe beieinander liegen.",
+    },
+    link: "lesson:embeddings",
+    path: "both",
+  },
+  {
+    id: "epoch-and-batch",
+    term: { en: "Epoch and batch", it: "Epoca e batch", de: "Epoche und Batch" },
+    definition: {
+      en: "An epoch is one full pass through the training data. A batch is the smaller subset of examples processed before the model updates its weights once.",
+      it: "Un'epoca è un passaggio completo attraverso i dati di addestramento. Un batch è il sottoinsieme più piccolo di esempi elaborato prima che il modello aggiorni i pesi una volta.",
+      de: "Eine Epoche ist ein vollständiger Durchlauf durch die Trainingsdaten. Ein Batch ist die kleinere Teilmenge von Beispielen, die verarbeitet wird, bevor das Modell seine Gewichte einmal aktualisiert.",
+    },
+    link: "lesson:batches-epochs",
+    path: "advanced",
+  },
+  {
+    id: "eu-ai-act",
+    term: { en: "EU AI Act", it: "EU AI Act (regolamento europeo sull'IA)", de: "EU AI Act (KI-Verordnung)" },
+    definition: {
+      en: "The European Union's law on AI, which sets risk-based rules and obligations on safety, transparency and oversight, with stricter duties for higher-risk uses.",
+      it: "La legge dell'Unione europea sull'IA, che fissa regole e obblighi basati sul rischio in materia di sicurezza, trasparenza e controllo, più severi per gli usi a rischio più alto.",
+      de: "Das KI-Gesetz der Europäischen Union mit risikobasierten Regeln und Pflichten zu Sicherheit, Transparenz und Aufsicht, strenger für Anwendungen mit höherem Risiko.",
+    },
+    link: "lesson:ai-governance-eu-ai-act",
+    path: "both",
+  },
+  {
+    id: "explainability",
+    term: { en: "Explainability", it: "Spiegabilità (explainability)", de: "Erklärbarkeit (Explainability)" },
+    definition: {
+      en: "How well people can understand and inspect the reasons behind a model's output, instead of treating it as an opaque black box.",
+      it: "Quanto le persone riescono a capire e controllare le ragioni dietro l'output di un modello, invece di trattarlo come una scatola nera opaca.",
+      de: "Wie gut Menschen die Gründe hinter der Ausgabe eines Modells verstehen und prüfen können, statt es als undurchsichtige Blackbox zu behandeln.",
+    },
+    link: "lesson:explainability-xai",
+    path: "advanced",
+  },
+  {
+    id: "features-and-labels",
+    term: { en: "Features and labels", it: "Feature e label (caratteristiche ed etichette)", de: "Features und Labels (Merkmale und Zielwerte)" },
+    definition: {
+      en: "Features are the measurable input properties of an example, such as size or colour. The label is the correct output the model should learn to predict.",
+      it: "Le feature sono le proprietà misurabili in input di un esempio, come dimensione o colore. La label è l'output corretto che il modello deve imparare a prevedere.",
+      de: "Features sind die messbaren Eingabeeigenschaften eines Beispiels, etwa Größe oder Farbe. Das Label ist die richtige Ausgabe, die das Modell vorherzusagen lernen soll.",
+    },
+    link: "lesson:features",
+    path: "both",
+  },
+  {
+    id: "fine-tuning",
+    term: { en: "Fine-tuning", it: "Fine-tuning", de: "Fine-Tuning" },
+    definition: {
+      en: "Further training an already pretrained model on narrower data so it specialises in a particular task, style or domain.",
+      it: "Addestrare ulteriormente un modello già pre-addestrato su dati più mirati, così si specializza in un compito, uno stile o un ambito particolare.",
+      de: "Ein bereits vortrainiertes Modell mit engeren Daten weiter zu trainieren, damit es sich auf eine bestimmte Aufgabe, einen Stil oder ein Gebiet spezialisiert.",
+    },
+    link: "lesson:fine-tuning",
+    path: "both",
+  },
+  {
+    id: "generalization",
+    term: { en: "Generalization", it: "Generalizzazione", de: "Generalisierung" },
+    definition: {
+      en: "A model's ability to perform well on new, unseen examples, not only on the examples it memorised during training.",
+      it: "La capacità di un modello di funzionare bene su esempi nuovi e mai visti, non solo su quelli memorizzati durante l'addestramento.",
+      de: "Die Fähigkeit eines Modells, auch bei neuen, ungesehenen Beispielen gut zu arbeiten und nicht nur bei den im Training auswendig gelernten.",
+    },
+    link: "lesson:generalization",
+    path: "both",
+  },
+  {
+    id: "gradient-descent-and-learning-rate",
+    term: { en: "Gradient descent and learning rate", it: "Discesa del gradiente e learning rate", de: "Gradientenabstieg und Lernrate" },
+    definition: {
+      en: "Gradient descent repeatedly adjusts the parameters in the direction that reduces the loss. The learning rate sets how large each of those steps is.",
+      it: "La discesa del gradiente aggiusta ripetutamente i parametri nella direzione che riduce la perdita. Il learning rate stabilisce quanto è grande ogni passo.",
+      de: "Der Gradientenabstieg passt die Parameter wiederholt in der Richtung an, die den Verlust verringert. Die Lernrate legt fest, wie groß jeder dieser Schritte ist.",
+    },
+    link: "lesson:gradient-descent",
+    path: "advanced",
+  },
+  {
+    id: "guardrail",
+    term: { en: "Guardrail", it: "Guardrail (protezione)", de: "Guardrail (Schutzleitplanke)" },
+    definition: {
+      en: "Rules, filters or checks around a model that constrain its inputs, outputs or actions, for example to block unsafe content or unauthorised actions.",
+      it: "Regole, filtri o controlli intorno a un modello che ne limitano input, output o azioni, per esempio per bloccare contenuti pericolosi o azioni non autorizzate.",
+      de: "Regeln, Filter oder Prüfungen rund um ein Modell, die seine Eingaben, Ausgaben oder Aktionen begrenzen, etwa um unsichere Inhalte oder unerlaubte Aktionen zu blockieren.",
+    },
+    link: "lesson:guardrails",
+    path: "both",
+  },
+  {
+    id: "hallucination",
+    term: { en: "Hallucination", it: "Allucinazione", de: "Halluzination" },
+    definition: {
+      en: "When a model produces fluent, confident-sounding output that is false or unsupported by any source, such as an invented fact or citation.",
+      it: "Quando un modello produce un output fluente e sicuro in apparenza ma falso o senza alcuna fonte, come un fatto o una citazione inventati.",
+      de: "Wenn ein Modell eine flüssige, sicher klingende Ausgabe erzeugt, die falsch oder durch keine Quelle belegt ist, etwa eine erfundene Tatsache oder ein erfundenes Zitat.",
+    },
+    link: "lesson:hallucination",
+    path: "both",
+  },
+  {
+    id: "harness",
+    term: { en: "Harness (agent harness)", it: "Harness (impalcatura dell'agente)", de: "Harness (Agenten-Harness)" },
+    definition: {
+      en: "The software around a model that runs an agent: it manages prompts, tools, memory, permissions, the action loop, logging and evaluation.",
+      it: "Il software intorno a un modello che fa funzionare un agente: gestisce prompt, strumenti, memoria, permessi, il ciclo di azioni, i registri e la valutazione.",
+      de: "Die Software rund um ein Modell, die einen Agenten betreibt: Sie verwaltet Prompts, Werkzeuge, Gedächtnis, Berechtigungen, die Aktionsschleife, Protokolle und Bewertung.",
+    },
+    link: "lesson:agent-harness",
+    path: "advanced",
+  },
+  {
+    id: "k-nearest-neighbors-knn",
+    term: { en: "K-nearest neighbors (KNN)", it: "K-nearest neighbors (KNN)", de: "K-Nearest Neighbors (KNN)" },
+    definition: {
+      en: "A method that predicts for a new example by looking at the k closest known examples in feature space and taking their majority class or average value.",
+      it: "Metodo che prevede per un nuovo esempio guardando i k esempi noti più vicini nello spazio delle feature e prendendone la classe più frequente o il valore medio.",
+      de: "Ein Verfahren, das für ein neues Beispiel die k nächsten bekannten Beispiele im Feature-Raum betrachtet und deren Mehrheitsklasse oder Mittelwert übernimmt.",
+    },
+    link: "lesson:knn",
+    path: "both",
+  },
+  {
+    id: "loss-function",
+    term: { en: "Loss function", it: "Funzione di perdita (loss)", de: "Verlustfunktion (Loss)" },
+    definition: {
+      en: "A numeric measure of how wrong the model's predictions are compared with the targets. Training tries to make this number as small as possible.",
+      it: "Misura numerica di quanto le previsioni del modello sono sbagliate rispetto ai valori attesi. L'addestramento cerca di rendere questo numero il più piccolo possibile.",
+      de: "Ein Zahlenmaß dafür, wie falsch die Vorhersagen des Modells im Vergleich zu den Zielwerten sind. Das Training versucht, diese Zahl möglichst klein zu machen.",
+    },
+    link: "lesson:loss-functions",
+    path: "advanced",
+  },
+  {
+    id: "lstm",
+    term: { en: "LSTM (long short-term memory)", it: "LSTM (long short-term memory)", de: "LSTM (Long Short-Term Memory)" },
+    definition: {
+      en: "A type of recurrent network with gates and a memory cell that can keep information over long sequences and learn when to store, update or forget it.",
+      it: "Tipo di rete ricorrente con porte e una cella di memoria che conserva informazioni su sequenze lunghe e impara quando memorizzarle, aggiornarle o dimenticarle.",
+      de: "Eine Art rekurrentes Netz mit Toren und einer Gedächtniszelle, die Informationen über lange Sequenzen behalten und lernen kann, wann sie gespeichert, aktualisiert oder vergessen werden.",
+    },
+    link: "lesson:lstm-gru",
+    path: "advanced",
+  },
+  {
+    id: "mcp-model-context-protocol",
+    term: { en: "MCP (Model Context Protocol)", it: "MCP (Model Context Protocol)", de: "MCP (Model Context Protocol)" },
+    definition: {
+      en: "An open protocol that standardises how applications and agents connect a model to external tools and data sources through MCP servers.",
+      it: "Protocollo aperto che standardizza come applicazioni e agenti collegano un modello a strumenti e fonti di dati esterni tramite server MCP.",
+      de: "Ein offenes Protokoll, das standardisiert, wie Anwendungen und Agenten ein Modell über MCP-Server mit externen Werkzeugen und Datenquellen verbinden.",
+    },
+    link: "lesson:model-context-protocol",
+    path: "advanced",
+  },
+  {
+    id: "model",
+    term: { en: "Model", it: "Modello", de: "Modell" },
+    definition: {
+      en: "A mathematical system with parameters learned from data that maps inputs to outputs, such as predictions, classifications or generated text.",
+      it: "Sistema matematico con parametri appresi dai dati che trasforma input in output, come previsioni, classificazioni o testo generato.",
+      de: "Ein mathematisches System mit aus Daten gelernten Parametern, das Eingaben in Ausgaben verwandelt, etwa Vorhersagen, Klassifikationen oder erzeugten Text.",
+    },
+    link: "lesson:models",
+    path: "both",
+  },
+  {
+    id: "multi-agent-system",
+    term: { en: "Multi-agent system", it: "Sistema multi-agente", de: "Multi-Agenten-System" },
+    definition: {
+      en: "Several agents with different roles that communicate and coordinate, for example one planning, one doing the work and one checking the result.",
+      it: "Più agenti con ruoli diversi che comunicano e si coordinano, per esempio uno pianifica, uno svolge il lavoro e uno controlla il risultato.",
+      de: "Mehrere Agenten mit unterschiedlichen Rollen, die kommunizieren und sich abstimmen, etwa einer plant, einer arbeitet und einer prüft das Ergebnis.",
+    },
+    link: "lesson:multi-agent-systems",
+    path: "advanced",
+  },
+  {
+    id: "multimodal-model",
+    term: { en: "Multimodal model", it: "Modello multimodale", de: "Multimodales Modell" },
+    definition: {
+      en: "A model that can take in or produce more than one kind of data, such as text together with images, audio or video.",
+      it: "Modello che può ricevere o produrre più di un tipo di dati, come testo insieme a immagini, audio o video.",
+      de: "Ein Modell, das mehr als eine Datenart aufnehmen oder erzeugen kann, etwa Text zusammen mit Bildern, Audio oder Video.",
+    },
+    link: "lesson:multimodal-models",
+    path: "both",
+  },
+  {
+    id: "neuron-perceptron",
+    term: { en: "Neuron (perceptron)", it: "Neurone (percettrone)", de: "Neuron (Perzeptron)" },
+    definition: {
+      en: "The basic unit of a neural network: it forms a weighted sum of its inputs, adds a bias and passes the result through an activation function. A perceptron is the simplest form of such a unit.",
+      it: "L'unità di base di una rete neurale: calcola una somma pesata degli input, aggiunge un bias e passa il risultato in una funzione di attivazione. Il percettrone è la forma più semplice di questa unità.",
+      de: "Die Grundeinheit eines neuronalen Netzes: Sie bildet eine gewichtete Summe ihrer Eingaben, addiert einen Bias und gibt das Ergebnis durch eine Aktivierungsfunktion. Ein Perzeptron ist die einfachste Form einer solchen Einheit.",
+    },
+    link: "lesson:perceptrons-neurons",
+    path: "both",
+  },
+  {
+    id: "ocr",
+    term: { en: "OCR (optical character recognition)", it: "OCR (riconoscimento ottico dei caratteri)", de: "OCR (Texterkennung)" },
+    definition: {
+      en: "Technology that converts text visible in images or scans into editable, machine-readable text.",
+      it: "Tecnologia che converte il testo visibile in immagini o scansioni in testo modificabile e leggibile dal computer.",
+      de: "Technik, die in Bildern oder Scans sichtbaren Text in bearbeitbaren, maschinenlesbaren Text verwandelt.",
+    },
+    link: "lesson:ocr",
+    path: "both",
+  },
+  {
+    id: "overfitting",
+    term: { en: "Overfitting", it: "Overfitting (sovradattamento)", de: "Overfitting (Überanpassung)" },
+    definition: {
+      en: "When a model learns the training data too closely, including its noise and quirks, and therefore performs poorly on new examples.",
+      it: "Quando un modello impara i dati di addestramento troppo da vicino, rumore e particolarità compresi, e quindi funziona male su esempi nuovi.",
+      de: "Wenn ein Modell die Trainingsdaten zu genau lernt, einschließlich ihres Rauschens und ihrer Eigenheiten, und deshalb bei neuen Beispielen schlecht abschneidet.",
+    },
+    link: "lesson:overfitting-underfitting",
+    path: "both",
+  },
+  {
+    id: "pca",
+    term: { en: "PCA (principal component analysis)", it: "PCA (analisi delle componenti principali)", de: "PCA (Hauptkomponentenanalyse)" },
+    definition: {
+      en: "A method that reduces the number of dimensions by finding the directions along which the data varies most, keeping much of the information in fewer numbers.",
+      it: "Metodo che riduce il numero di dimensioni trovando le direzioni lungo cui i dati variano di più, conservando gran parte dell'informazione in meno numeri.",
+      de: "Ein Verfahren, das die Zahl der Dimensionen verringert, indem es die Richtungen mit der größten Streuung der Daten findet und viel Information in weniger Zahlen bewahrt.",
+    },
+    link: "lesson:pca-dimensionality-reduction",
+    path: "advanced",
+  },
+  {
+    id: "precision-and-recall",
+    term: { en: "Precision and recall", it: "Precisione e richiamo (precision e recall)", de: "Precision und Recall (Präzision und Trefferquote)" },
+    definition: {
+      en: "Precision is the fraction of predicted positives that are actually correct. Recall is the fraction of actual positives that the model manages to find.",
+      it: "La precisione è la frazione di positivi previsti che sono davvero corretti. Il richiamo è la frazione di positivi reali che il modello riesce a trovare.",
+      de: "Precision ist der Anteil der vorhergesagten positiven Fälle, die wirklich stimmen. Recall ist der Anteil der tatsächlichen positiven Fälle, die das Modell findet.",
+    },
+    link: "lesson:evaluation-metrics",
+    path: "advanced",
+  },
+  {
+    id: "pretraining",
+    term: { en: "Pretraining", it: "Pretraining (pre-addestramento)", de: "Pretraining (Vortraining)" },
+    definition: {
+      en: "The initial large-scale training of a model on broad data, where it learns general patterns before being adapted to specific tasks.",
+      it: "L'addestramento iniziale su larga scala di un modello su dati ampi, in cui impara schemi generali prima di essere adattato a compiti specifici.",
+      de: "Das anfängliche Training eines Modells in großem Maßstab auf breiten Daten, bei dem es allgemeine Muster lernt, bevor es an bestimmte Aufgaben angepasst wird.",
+    },
+    link: "lesson:pretraining",
+    path: "both",
+  },
+  {
+    id: "prompt-and-prompt-engineering",
+    term: { en: "Prompt and prompt engineering", it: "Prompt e prompt engineering", de: "Prompt und Prompt Engineering" },
+    definition: {
+      en: "A prompt is the instruction or input given to a model. Prompt engineering is designing and testing prompts with clear goals, context, examples and constraints to get better results.",
+      it: "Il prompt è l'istruzione o l'input dato a un modello. Il prompt engineering è progettare e provare prompt con obiettivi chiari, contesto, esempi e vincoli per ottenere risultati migliori.",
+      de: "Ein Prompt ist die Anweisung oder Eingabe an ein Modell. Prompt Engineering heißt, Prompts mit klarem Ziel, Kontext, Beispielen und Vorgaben zu entwerfen und zu testen, um bessere Ergebnisse zu erhalten.",
+    },
+    link: "lesson:prompt-engineering",
+    path: "both",
+  },
+  {
+    id: "prompt-injection",
+    term: { en: "Prompt injection", it: "Prompt injection", de: "Prompt Injection" },
+    definition: {
+      en: "An attack in which malicious instructions hidden in user input or in external content try to override the system's instructions or make the model reveal data or act wrongly.",
+      it: "Attacco in cui istruzioni malevole nascoste nell'input dell'utente o in contenuti esterni cercano di scavalcare le istruzioni di sistema o di far rivelare dati o agire male al modello.",
+      de: "Ein Angriff, bei dem bösartige Anweisungen in Nutzereingaben oder externen Inhalten die Systemanweisungen überstimmen oder das Modell dazu bringen sollen, Daten preiszugeben oder falsch zu handeln.",
+    },
+    link: "lesson:prompt-injection",
+    path: "both",
+  },
+  {
+    id: "quantization",
+    term: { en: "Quantization", it: "Quantizzazione", de: "Quantisierung" },
+    definition: {
+      en: "Reducing the numeric precision of a model's weights, for example from 16-bit to 8-bit or 4-bit numbers, to make it smaller and faster at a possible small cost in quality.",
+      it: "Ridurre la precisione numerica dei pesi di un modello, per esempio da numeri a 16 bit a 8 o 4 bit, per renderlo più piccolo e veloce con un possibile piccolo costo in qualità.",
+      de: "Die numerische Genauigkeit der Gewichte eines Modells zu verringern, etwa von 16-Bit- auf 8- oder 4-Bit-Zahlen, um es kleiner und schneller zu machen, möglicherweise mit geringem Qualitätsverlust.",
+    },
+    link: "lesson:quantization-distillation-edge-ai",
+    path: "advanced",
+  },
+  {
+    id: "rag",
+    term: { en: "RAG (retrieval-augmented generation)", it: "RAG (retrieval-augmented generation)", de: "RAG (Retrieval-Augmented Generation)" },
+    definition: {
+      en: "A method that first retrieves relevant documents and then gives them to the model as context, so its answer is grounded in those sources instead of memory alone.",
+      it: "Metodo che prima recupera documenti pertinenti e poi li fornisce al modello come contesto, così la risposta si basa su quelle fonti e non solo sulla memoria.",
+      de: "Ein Verfahren, das zuerst relevante Dokumente abruft und sie dem Modell dann als Kontext gibt, damit seine Antwort auf diesen Quellen statt nur auf seinem Gedächtnis beruht.",
+    },
+    link: "lesson:rag",
+    path: "advanced",
+  },
+  {
+    id: "random-forest",
+    term: { en: "Random forest", it: "Random forest (foresta casuale)", de: "Random Forest" },
+    definition: {
+      en: "An ensemble of many decision trees, each trained on a varied sample of data and features, whose predictions are combined by voting or averaging.",
+      it: "Insieme di molti alberi decisionali, ognuno addestrato su un campione variato di dati e feature, le cui previsioni sono combinate con un voto o una media.",
+      de: "Ein Verbund vieler Entscheidungsbäume, jeder auf einer variierten Auswahl von Daten und Features trainiert, deren Vorhersagen durch Abstimmung oder Mittelung kombiniert werden.",
+    },
+    link: "lesson:random-forests",
+    path: "advanced",
+  },
+  {
+    id: "recurrent-neural-network-rnn",
+    term: { en: "Recurrent neural network (RNN)", it: "Rete neurale ricorrente (RNN)", de: "Rekurrentes neuronales Netz (RNN)" },
+    definition: {
+      en: "A neural network that processes a sequence step by step, carrying a hidden state that summarises what it has seen so far.",
+      it: "Rete neurale che elabora una sequenza passo dopo passo, portando con sé uno stato nascosto che riassume ciò che ha visto finora.",
+      de: "Ein neuronales Netz, das eine Sequenz Schritt für Schritt verarbeitet und einen verborgenen Zustand mitführt, der zusammenfasst, was es bisher gesehen hat.",
+    },
+    link: "lesson:rnn",
+    path: "advanced",
+  },
+  {
+    id: "regression",
+    term: { en: "Regression", it: "Regressione", de: "Regression" },
+    definition: {
+      en: "Predicting a continuous numeric value, such as a price or a temperature, instead of a category.",
+      it: "Prevedere un valore numerico continuo, come un prezzo o una temperatura, invece di una categoria.",
+      de: "Einen kontinuierlichen Zahlenwert vorherzusagen, etwa einen Preis oder eine Temperatur, statt einer Kategorie.",
+    },
+    link: "lesson:linear-regression",
+    path: "both",
+  },
+  {
+    id: "regularization-and-dropout",
+    term: { en: "Regularization and dropout", it: "Regolarizzazione e dropout", de: "Regularisierung und Dropout" },
+    definition: {
+      en: "Techniques that restrain a model's complexity to prevent overfitting. Dropout does this by randomly switching off some neurons during training.",
+      it: "Tecniche che limitano la complessità di un modello per prevenire l'overfitting. Il dropout lo fa spegnendo a caso alcuni neuroni durante l'addestramento.",
+      de: "Techniken, die die Komplexität eines Modells begrenzen, um Overfitting zu verhindern. Dropout tut dies, indem es während des Trainings zufällig einige Neuronen abschaltet.",
+    },
+    link: "lesson:regularization-dropout",
+    path: "advanced",
+  },
+  {
+    id: "reinforcement-learning",
+    term: { en: "Reinforcement learning", it: "Apprendimento per rinforzo", de: "Reinforcement Learning (bestärkendes Lernen)" },
+    definition: {
+      en: "Learning by trial and feedback: an agent takes actions, receives rewards or penalties, and gradually learns a strategy that maximises total reward.",
+      it: "Apprendimento per tentativi e riscontri: un agente compie azioni, riceve ricompense o penalità e impara gradualmente una strategia che massimizza la ricompensa totale.",
+      de: "Lernen durch Ausprobieren und Rückmeldung: Ein Agent führt Aktionen aus, erhält Belohnungen oder Strafen und lernt allmählich eine Strategie, die die Gesamtbelohnung maximiert.",
+    },
+    link: "lesson:reinforcement-learning",
+    path: "both",
+  },
+  {
+    id: "rlhf",
+    term: { en: "RLHF (reinforcement learning from human feedback)", it: "RLHF (reinforcement learning from human feedback)", de: "RLHF (Reinforcement Learning from Human Feedback)" },
+    definition: {
+      en: "A training method in which humans rank model outputs, and that preference feedback is used to steer the model toward answers people judge better and safer.",
+      it: "Metodo di addestramento in cui le persone classificano gli output del modello e quel riscontro di preferenza guida il modello verso risposte giudicate migliori e più sicure.",
+      de: "Ein Trainingsverfahren, bei dem Menschen Modellausgaben in eine Rangfolge bringen und diese Präferenzrückmeldung das Modell zu Antworten steuert, die als besser und sicherer gelten.",
+    },
+    link: "lesson:rlhf-preference-tuning",
+    path: "advanced",
+  },
+  {
+    id: "sampling-and-temperature",
+    term: { en: "Sampling and temperature", it: "Campionamento e temperatura (sampling)", de: "Sampling und Temperatur" },
+    definition: {
+      en: "Sampling means choosing the next token probabilistically from the model's predicted distribution. Temperature controls how random that choice is: low is more predictable, high is more varied.",
+      it: "Il campionamento significa scegliere il token successivo in modo probabilistico dalla distribuzione prevista dal modello. La temperatura controlla quanto è casuale la scelta: bassa è più prevedibile, alta più varia.",
+      de: "Sampling heißt, das nächste Token probabilistisch aus der vom Modell vorhergesagten Verteilung zu wählen. Die Temperatur steuert, wie zufällig diese Wahl ist: niedrig ist vorhersehbarer, hoch abwechslungsreicher.",
+    },
+    link: "lesson:sampling-temperature-top-p",
+    path: "advanced",
+  },
+  {
+    id: "supervised-learning",
+    term: { en: "Supervised learning", it: "Apprendimento supervisionato", de: "Überwachtes Lernen (Supervised Learning)" },
+    definition: {
+      en: "Learning from labelled examples: the model sees inputs together with their correct outputs and learns to predict the output for new inputs.",
+      it: "Apprendimento da esempi etichettati: il modello vede gli input insieme agli output corretti e impara a prevedere l'output per input nuovi.",
+      de: "Lernen aus beschrifteten Beispielen: Das Modell sieht Eingaben zusammen mit ihren richtigen Ausgaben und lernt, die Ausgabe für neue Eingaben vorherzusagen.",
+    },
+    link: "lesson:supervised-learning",
+    path: "both",
+  },
+  {
+    id: "token",
+    term: { en: "Token", it: "Token", de: "Token" },
+    definition: {
+      en: "A chunk of text that a language model reads and writes, often a word, part of a word, punctuation mark or space.",
+      it: "Pezzo di testo che un modello linguistico legge e scrive, spesso una parola, parte di una parola, un segno di punteggiatura o uno spazio.",
+      de: "Ein Textstück, das ein Sprachmodell liest und schreibt, oft ein Wort, ein Wortteil, ein Satzzeichen oder ein Leerzeichen.",
+    },
+    link: "lesson:tokenization",
+    path: "both",
+  },
+  {
+    id: "tool-use",
+    term: { en: "Tool use", it: "Uso di strumenti (tool use)", de: "Tool Use (Werkzeugnutzung)" },
+    definition: {
+      en: "When a model calls external functions, APIs, search or code execution and then uses the returned results to continue its answer or task.",
+      it: "Quando un modello chiama funzioni esterne, API, ricerca o esecuzione di codice e poi usa i risultati ottenuti per continuare la risposta o il compito.",
+      de: "Wenn ein Modell externe Funktionen, APIs, Suche oder Codeausführung aufruft und die zurückgegebenen Ergebnisse nutzt, um seine Antwort oder Aufgabe fortzusetzen.",
+    },
+    link: "lesson:tool-use",
+    path: "advanced",
+  },
+  {
+    id: "training-and-inference",
+    term: { en: "Training and inference", it: "Addestramento e inferenza", de: "Training und Inferenz" },
+    definition: {
+      en: "Training adjusts a model's parameters using data. Inference is using the already trained model to produce an output for a new input, without changing its parameters.",
+      it: "L'addestramento aggiusta i parametri di un modello usando i dati. L'inferenza è usare il modello già addestrato per produrre un output per un input nuovo, senza cambiare i parametri.",
+      de: "Training passt die Parameter eines Modells anhand von Daten an. Inferenz heißt, das bereits trainierte Modell zu nutzen, um für eine neue Eingabe eine Ausgabe zu erzeugen, ohne seine Parameter zu ändern.",
+    },
+    link: "lesson:training-vs-inference",
+    path: "both",
+  },
+  {
+    id: "transformer",
+    term: { en: "Transformer", it: "Transformer", de: "Transformer" },
+    definition: {
+      en: "A neural network architecture built on attention that processes tokens largely in parallel and can capture relationships over long distances in a sequence.",
+      it: "Architettura di rete neurale basata sull'attenzione che elabora i token in gran parte in parallelo e coglie relazioni a lunga distanza in una sequenza.",
+      de: "Eine auf Attention aufgebaute Architektur neuronaler Netze, die Tokens weitgehend parallel verarbeitet und Beziehungen über lange Distanzen in einer Sequenz erfassen kann.",
+    },
+    link: "lesson:transformers",
+    path: "advanced",
+  },
+  {
+    id: "unsupervised-learning",
+    term: { en: "Unsupervised learning", it: "Apprendimento non supervisionato", de: "Unüberwachtes Lernen (Unsupervised Learning)" },
+    definition: {
+      en: "Learning structure from unlabelled data, for example by grouping similar examples or reducing dimensions, without being told the correct outputs.",
+      it: "Imparare la struttura da dati senza etichette, per esempio raggruppando esempi simili o riducendo le dimensioni, senza che vengano dati gli output corretti.",
+      de: "Struktur aus Daten ohne Labels zu lernen, etwa indem ähnliche Beispiele gruppiert oder Dimensionen reduziert werden, ohne dass die richtigen Ausgaben vorgegeben sind.",
+    },
+    link: "lesson:unsupervised-learning",
+    path: "both",
+  },
+  {
+    id: "vector-database",
+    term: { en: "Vector database", it: "Database vettoriale", de: "Vektordatenbank" },
+    definition: {
+      en: "A database that stores embeddings and can efficiently find the vectors closest to a query vector, enabling search by meaning rather than exact words.",
+      it: "Database che memorizza embedding e trova in modo efficiente i vettori più vicini a un vettore di ricerca, permettendo di cercare per significato e non per parole esatte.",
+      de: "Eine Datenbank, die Embeddings speichert und effizient die Vektoren findet, die einem Anfragevektor am nächsten liegen, sodass Suche nach Bedeutung statt nach genauen Wörtern möglich ist.",
+    },
+    link: "lesson:vector-databases",
+    path: "advanced",
+  },
+  {
+    id: "weights-and-biases",
+    term: { en: "Weights and biases", it: "Pesi e bias", de: "Gewichte und Biases" },
+    definition: {
+      en: "The learnable parameters of a neural network. A weight sets how strongly an input influences a neuron, and a bias shifts how easily that neuron activates.",
+      it: "I parametri apprendibili di una rete neurale. Un peso stabilisce quanto un input influenza un neurone, un bias sposta quanto facilmente quel neurone si attiva.",
+      de: "Die lernbaren Parameter eines neuronalen Netzes. Ein Gewicht legt fest, wie stark eine Eingabe ein Neuron beeinflusst, und ein Bias verschiebt, wie leicht sich dieses Neuron aktiviert.",
+    },
+    link: "lesson:weights-biases",
+    path: "advanced",
+  },
+];

@@ -25,17 +25,32 @@ export interface BookmarkState {
   updated: number;
 }
 
+export interface DailyState {
+  /** challenge id for that day, e.g. "review:3" or "lesson:knn" */
+  id: string;
+  /** units of progress made that day (cards graded, steps completed…) */
+  progress: number;
+  /** epoch ms when the bonus was claimed; 0 = not yet */
+  doneAt: number;
+  updated: number;
+}
+
 export interface Extras {
   review: Record<string, CardState>;
   bookmarks: Record<string, BookmarkState>;
   activityDays: string[];
+  /** daily challenge state keyed by YYYY-MM-DD */
+  daily: Record<string, DailyState>;
 }
 
-export const EMPTY_EXTRAS: Extras = { review: {}, bookmarks: {}, activityDays: [] };
+export const EMPTY_EXTRAS: Extras = {
+  review: {}, bookmarks: {}, activityDays: [], daily: {},
+};
 
 const MAX_CARDS = 2000;
 const MAX_BOOKMARKS = 1000;
 const MAX_DAYS = 400;
+const MAX_DAILY = 400;
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:_./-]*$/;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -51,7 +66,7 @@ function num(v: unknown, min: number, max: number): number | null {
 
 /** Validate untrusted extras (client body or DB row); drops anything odd. */
 export function sanitizeExtras(value: unknown): Extras {
-  const out: Extras = { review: {}, bookmarks: {}, activityDays: [] };
+  const out: Extras = { review: {}, bookmarks: {}, activityDays: [], daily: {} };
   if (!isRecord(value)) return out;
 
   if (isRecord(value.review)) {
@@ -85,6 +100,23 @@ export function sanitizeExtras(value: unknown): Extras {
     out.activityDays = [...days].sort().slice(-MAX_DAYS);
   }
 
+  if (isRecord(value.daily)) {
+    const days = Object.keys(value.daily)
+      .filter((d) => DAY_PATTERN.test(d))
+      .sort()
+      .slice(-MAX_DAILY);
+    for (const day of days) {
+      const raw = value.daily[day];
+      if (!isRecord(raw)) continue;
+      if (typeof raw.id !== "string" || raw.id.length > 128 || !KEY_PATTERN.test(raw.id)) continue;
+      const progress = num(raw.progress, 0, 1000);
+      const doneAt = num(raw.doneAt, 0, 4102444800000);
+      const updated = num(raw.updated, 0, 4102444800000);
+      if (progress === null || doneAt === null || updated === null) continue;
+      out.daily[day] = { id: raw.id, progress: Math.floor(progress), doneAt, updated };
+    }
+  }
+
   return out;
 }
 
@@ -103,7 +135,24 @@ export function mergeExtras(a: Extras, b: Extras): Extras {
   const activityDays = [...new Set([...a.activityDays, ...b.activityDays])]
     .sort()
     .slice(-MAX_DAYS);
-  return { review, bookmarks, activityDays };
+  // Daily: keep the furthest progress; a claimed bonus never un-claims.
+  const daily: Record<string, DailyState> = { ...(a.daily ?? {}) };
+  for (const [day, state] of Object.entries(b.daily ?? {})) {
+    const cur = daily[day];
+    if (!cur) { daily[day] = state; continue; }
+    daily[day] = {
+      id: state.updated >= cur.updated ? state.id : cur.id,
+      progress: Math.max(cur.progress, state.progress),
+      doneAt: cur.doneAt > 0 && state.doneAt > 0
+        ? Math.min(cur.doneAt, state.doneAt)
+        : Math.max(cur.doneAt, state.doneAt),
+      updated: Math.max(cur.updated, state.updated),
+    };
+  }
+  const trimmedDaily = Object.fromEntries(
+    Object.entries(daily).sort(([x], [y]) => x.localeCompare(y)).slice(-MAX_DAILY),
+  );
+  return { review, bookmarks, activityDays, daily: trimmedDaily };
 }
 
 /** Keys currently bookmarked (tombstones excluded). */

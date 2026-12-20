@@ -60,6 +60,19 @@ guardrails and the EU AI Act.
 - **Accounts & sync**: Neon Auth (Google SSO + email/password), path choice
   (Base/Advanced), progress in Neon Postgres, one-time migration of any
   previous `localStorage` progress at first login. No tracking, no ads.
+- **Daily challenge**: one small goal per day (review cards, next lesson or
+  lab, a bookmark), chosen deterministically from the date and your path,
+  detected from real actions, +15 XP bonus once a day.
+- **Glossary**: 60 AI terms with short definitions in EN/IT/DE, alphabetical
+  and path filters, each linked to its lesson.
+- **Lesson narration**: listen to any lesson read aloud section by section
+  with the browser's built-in voices (EN/IT/DE) — no external service.
+- **Your data, your control**: download everything stored about you as JSON
+  from your profile, or delete your account and data self-service with a
+  typed confirmation.
+- **Security headers** on every route (CSP, nosniff, referrer policy,
+  frame denial, permissions policy). The CSP is intentionally prudent until
+  Google login is verified in production — then tighten it (see checklist).
 
 ## Run locally
 
@@ -110,6 +123,9 @@ without them the public pages and build still work, sign-in/sync do not.
 - [ ] Review `/privacy` and `/terms` (minors/parental consent: digital
       consent age is 14 in Italy, 16 in Germany) and add a contact address.
 - [ ] Verify email delivery for sign-up verification / password reset.
+- [ ] After the first production deployment, verify Google login and account
+      deletion end-to-end, then tighten the CSP in `next.config.mjs`
+      (nonces instead of `'unsafe-inline'`, explicit `connect-src`).
 
 ## Project structure
 
@@ -119,19 +135,26 @@ src/
                   auth + progress API routes
   proxy.ts        Route protection (only /app requires an account)
   components/     Landing, LoginForm, App (Advanced path), BasePath (Base
-                  path), Review (flashcards), Profile (stats/certificates),
-                  Search (both paths), Explainer + scenes/ (step animations),
+                  path), Review (flashcards), Profile (stats/certificates/
+                  account), Glossary, Narrator (speech synthesis), Search
+                  (both paths), Explainer + scenes/ (step animations),
                   labs/ (22 labs)
   lib/            auth/ (Neon Auth server+client), db.ts (Neon Postgres),
                   sim.ts + labs/ (pure simulation engines, unit-tested),
-                  review.ts / stats.ts / extras.ts (spaced repetition,
-                  statistics, synced bookmarks/review state)
+                  review.ts / stats.ts / extras.ts / daily.ts (spaced
+                  repetition, statistics, synced state, daily challenge),
+                  account-export.ts, load-concept.ts (per-chapter loading)
   data/
     types.ts      Content schema (Concept, Quiz, ...)
     i18n.ts       Advanced-path UI strings EN/IT/DE
     site-i18n.ts  Landing/legal strings EN/IT/DE
     base.ts       Base path: 20 lessons, 5 chapters, 5 easy lab challenges
     labs.ts       Advanced lab-challenge metadata
+    glossary.ts   60 glossary terms EN/IT/DE, linked to lessons
+    concepts-meta.ts / base-meta.ts
+                  GENERATED lightweight metadata (titles/ids) for the app
+                  shell — regenerate with `node scripts/gen-meta.mjs` after
+                  editing lesson titles; full content loads per chapter
     concepts/     Advanced lessons, one file per chapter (ch01.ts … ch10.ts)
 ```
 
@@ -147,6 +170,8 @@ changes needed.
       account progress sync
 - [x] Review flashcards, profile/statistics/certificates, bookmarks,
       cross-path search, PWA/SEO, GitHub Actions CI
+- [x] Daily challenge, glossary, lesson narration, data export/account
+      deletion, security headers, per-chapter content code-splitting
 - [ ] Custom domain + own Google OAuth credentials for production
 - [ ] Per-concept pages with shareable URLs (`/en/mcp-servers`, …) for SEO
 - [ ] Class leaderboards, teacher mode: assign chapters, printable worksheets
