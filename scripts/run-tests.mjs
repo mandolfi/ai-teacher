@@ -1,4 +1,4 @@
-// Runs every logic test script plus scene coverage validation.
+// Runs every logic test script plus scene coverage and content validation.
 // Usage: npm test   (or: node scripts/run-tests.mjs)
 import { spawnSync } from "node:child_process";
 import { readdirSync } from "node:fs";
@@ -9,7 +9,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const scripts = readdirSync(here)
   .filter((f) => /^test-.*\.mjs$/.test(f))
   .sort();
-scripts.push("validate-scenes.mjs");
+scripts.push("validate-scenes.mjs", "validate-content.mjs");
 
 let failed = 0;
 for (const script of scripts) {

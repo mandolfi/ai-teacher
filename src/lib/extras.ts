@@ -35,22 +35,34 @@ export interface DailyState {
   updated: number;
 }
 
+export interface HintState {
+  /** highest hint level revealed, 0..3 */
+  level: number;
+  updated: number;
+}
+
 export interface Extras {
   review: Record<string, CardState>;
   bookmarks: Record<string, BookmarkState>;
   activityDays: string[];
   /** daily challenge state keyed by YYYY-MM-DD */
   daily: Record<string, DailyState>;
+  /** epoch ms when the welcome tour was finished/skipped; 0 = not seen */
+  tourDoneAt: number;
+  /** lab hints revealed, keyed by step key (lab:<id> / base-lab:<id>) */
+  hints: Record<string, HintState>;
 }
 
 export const EMPTY_EXTRAS: Extras = {
   review: {}, bookmarks: {}, activityDays: [], daily: {},
+  tourDoneAt: 0, hints: {},
 };
 
 const MAX_CARDS = 2000;
 const MAX_BOOKMARKS = 1000;
 const MAX_DAYS = 400;
 const MAX_DAILY = 400;
+const MAX_HINTS = 200;
 const KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9:_./-]*$/;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -66,7 +78,7 @@ function num(v: unknown, min: number, max: number): number | null {
 
 /** Validate untrusted extras (client body or DB row); drops anything odd. */
 export function sanitizeExtras(value: unknown): Extras {
-  const out: Extras = { review: {}, bookmarks: {}, activityDays: [], daily: {} };
+  const out: Extras = { review: {}, bookmarks: {}, activityDays: [], daily: {}, tourDoneAt: 0, hints: {} };
   if (!isRecord(value)) return out;
 
   if (isRecord(value.review)) {
@@ -117,6 +129,20 @@ export function sanitizeExtras(value: unknown): Extras {
     }
   }
 
+  const tourDoneAt = num(value.tourDoneAt, 0, 4102444800000);
+  if (tourDoneAt !== null) out.tourDoneAt = tourDoneAt;
+
+  if (isRecord(value.hints)) {
+    for (const [key, raw] of Object.entries(value.hints)) {
+      if (Object.keys(out.hints).length >= MAX_HINTS) break;
+      if (key.length > 128 || !KEY_PATTERN.test(key) || !isRecord(raw)) continue;
+      const level = num(raw.level, 0, 3);
+      const updated = num(raw.updated, 0, 4102444800000);
+      if (level === null || updated === null) continue;
+      out.hints[key] = { level: Math.floor(level), updated };
+    }
+  }
+
   return out;
 }
 
@@ -152,7 +178,20 @@ export function mergeExtras(a: Extras, b: Extras): Extras {
   const trimmedDaily = Object.fromEntries(
     Object.entries(daily).sort(([x], [y]) => x.localeCompare(y)).slice(-MAX_DAILY),
   );
-  return { review, bookmarks, activityDays, daily: trimmedDaily };
+  const hints: Record<string, HintState> = { ...(a.hints ?? {}) };
+  for (const [key, hint] of Object.entries(b.hints ?? {})) {
+    const cur = hints[key];
+    if (!cur) { hints[key] = hint; continue; }
+    hints[key] = {
+      level: Math.max(cur.level, hint.level),
+      updated: Math.max(cur.updated, hint.updated),
+    };
+  }
+  return {
+    review, bookmarks, activityDays, daily: trimmedDaily,
+    tourDoneAt: Math.max(a.tourDoneAt ?? 0, b.tourDoneAt ?? 0),
+    hints,
+  };
 }
 
 /** Keys currently bookmarked (tombstones excluded). */

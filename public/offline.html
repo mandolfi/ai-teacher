@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Teacher — Offline</title>
+<style>
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:#0f1226;color:#fff;display:flex;min-height:100vh;
+    align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+  main{max-width:520px;text-align:center;line-height:1.6}
+  .icon{font-size:3rem}
+  h1{font-size:1.8rem;margin:12px 0}
+  p{color:#d6d9f5}
+  button{border:0;border-radius:999px;padding:12px 26px;font-weight:800;
+    background:#6c5ce7;color:#fff;font-size:1rem;cursor:pointer;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+  <div class="icon" aria-hidden="true">📴</div>
+  <h1 id="title">You're offline</h1>
+  <p id="body">AI Teacher can't reach the internet right now. Lessons you already opened may still work — go back and try, or reconnect and reload. Your progress is saved on this device and will sync later.</p>
+  <button type="button" onclick="location.reload()" id="retry">Try again</button>
+</main>
+<script>
+  var lang = (navigator.language || "en").slice(0, 2);
+  var text = {
+    it: { title: "Sei offline",
+      body: "AI Teacher non riesce a raggiungere internet in questo momento. Le lezioni già aperte potrebbero funzionare ancora: torna indietro e prova, oppure riconnettiti e ricarica. I progressi sono salvati su questo dispositivo e si sincronizzeranno più tardi.",
+      retry: "Riprova" },
+    de: { title: "Du bist offline",
+      body: "AI Teacher kann das Internet gerade nicht erreichen. Bereits geöffnete Lektionen funktionieren vielleicht noch — geh zurück und versuch es, oder verbinde dich neu und lade die Seite. Dein Fortschritt ist auf diesem Gerät gespeichert und synchronisiert sich später.",
+      retry: "Erneut versuchen" }
+  };
+  if (text[lang]) {
+    document.documentElement.lang = lang;
+    document.getElementById("title").textContent = text[lang].title;
+    document.getElementById("body").textContent = text[lang].body;
+    document.getElementById("retry").textContent = text[lang].retry;
+  }
+</script>
+</body>
+</html>

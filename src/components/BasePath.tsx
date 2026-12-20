@@ -11,6 +11,10 @@ import { L } from "./scenes/types";
 import SceneViz from "./scenes/SceneViz";
 import "./base.css";
 import Narrator from "./Narrator";
+import LabHints from "./LabHints";
+import { QUIZ_BASE } from "../data/quiz-bank/base";
+import { dayKey, type HintState } from "../lib/extras";
+import { nextQuizIndex, quizIndexForDay } from "../lib/quiz-rotation";
 
 const UI = {
   intro: L("Base path · 20 lessons and 5 labs for curious minds. Finish a step to unlock the next one!",
@@ -49,7 +53,15 @@ const UI = {
   answerQuiz: L("Answer the quiz to unlock the next step.",
     "Rispondi al quiz per sbloccare il prossimo passo.",
     "Beantworte das Quiz, um den nächsten Schritt freizuschalten."),
+  anotherQ: L("Another question", "Un'altra domanda", "Andere Frage"),
+  sheet: L("🖨️ Printable sheet", "🖨️ Scheda stampabile", "🖨️ Druckbares Blatt"),
 } satisfies Record<string, LText>;
+
+const questionOf = (i: number, n: number): LText => L(
+  `Question ${i} of ${n} (rotates daily)`,
+  `Domanda ${i} di ${n} (ruota ogni giorno)`,
+  `Frage ${i} von ${n} (rotiert täglich)`,
+);
 
 /* ---------------- step-by-step scene player ---------------- */
 
@@ -106,18 +118,31 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
   onBack: () => void; onNext: () => void; hasNext: boolean;
 }) {
   const text = lesson.text[lang];
+  const questions = [text.quiz, ...(QUIZ_BASE[lesson.id]?.[lang] ?? [])];
+  const [qIndex, setQIndex] = useState<number | null>(null);
+  const activeQ = qIndex ?? quizIndexForDay(lesson.id, dayKey(new Date()), questions.length);
+  const quiz = questions[Math.min(activeQ, questions.length - 1)];
   const [picked, setPicked] = useState<number | null>(null);
   const [wrongTries, setWrongTries] = useState(0);
-  const solved = picked === text.quiz.correct;
+  const [everSolved, setEverSolved] = useState(false);
+  const solved = picked === quiz.correct;
 
   const pick = (idx: number) => {
     if (solved) return;
     setPicked(idx);
-    if (idx === text.quiz.correct) {
-      if (!alreadyDone) onAward(15 + (wrongTries === 0 ? 5 : 0));
+    if (idx === quiz.correct) {
+      if (!everSolved) {
+        setEverSolved(true);
+        if (!alreadyDone) onAward(15 + (wrongTries === 0 ? 5 : 0));
+      }
     } else {
       setWrongTries((v) => v + 1);
     }
+  };
+
+  const anotherQuestion = () => {
+    setQIndex(nextQuizIndex(activeQ, questions.length));
+    setPicked(null);
   };
 
   return (
@@ -156,11 +181,14 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
 
       <section className="quiz">
         <h3>{UI.quiz[lang]}</h3>
-        <p className="quiz-q">{text.quiz.q}</p>
+        {questions.length > 1 && (
+          <p className="hint">{questionOf(activeQ + 1, questions.length)[lang]}</p>
+        )}
+        <p className="quiz-q">{quiz.q}</p>
         <div className="option-grid">
-          {text.quiz.options.map((opt, i) => (
+          {quiz.options.map((opt, i) => (
             <button key={i} type="button" disabled={solved}
-              className={`option-card ${picked === i ? (i === text.quiz.correct ? "correct" : "wrong") : ""}`}
+              className={`option-card ${picked === i ? (i === quiz.correct ? "correct" : "wrong") : ""}`}
               onClick={() => pick(i)}>
               {opt}
             </button>
@@ -169,22 +197,27 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
         {picked !== null && (
           <p className={`feedback ${solved ? "ok" : "bad"}`} role="status">
             {solved
-              ? <>{UI.correct[lang]} {text.quiz.explain}
+              ? <>{UI.correct[lang]} {quiz.explain}
                   {!alreadyDone && wrongTries === 0 && <> ⭐ {UI.firstTry[lang]}</>}</>
               : UI.wrong[lang]}
           </p>
         )}
+        {solved && questions.length > 1 && (
+          <button type="button" className="btn small" onClick={anotherQuestion}>
+            🔁 {UI.anotherQ[lang]}
+          </button>
+        )}
       </section>
 
       <div className="step-footer">
-        {(alreadyDone || solved) && (
+        {(alreadyDone || everSolved) && (
           <p className="earned">⭐ {earnedXp ?? 15 + (wrongTries === 0 ? 5 : 0)} XP</p>
         )}
         {hasNext ? (
           <>
-            <button type="button" className="btn primary big" disabled={!canGoNext && !solved}
+            <button type="button" className="btn primary big" disabled={!canGoNext && !everSolved}
               onClick={onNext}>{UI.next[lang]}</button>
-            {!canGoNext && !solved && <span className="hint">{UI.answerQuiz[lang]}</span>}
+            {!canGoNext && !everSolved && <span className="hint">{UI.answerQuiz[lang]}</span>}
           </>
         ) : (
           <button type="button" className="btn primary big" onClick={onBack}>{UI.finish[lang]}</button>
@@ -730,7 +763,7 @@ const LAB_COMPONENTS: Record<string, (props: LabProps) => React.ReactNode> = {
 
 type View = { kind: "map" } | { kind: "step"; index: number };
 
-export default function BasePath({ lang, completed, xpMap, award, exploreAll, openIndex, bookmarks, onToggleBookmark }: {
+export default function BasePath({ lang, completed, xpMap, award, exploreAll, openIndex, bookmarks, onToggleBookmark, hints, onRevealHint, onOpenSheet }: {
   lang: Lang;
   completed: Set<string>;
   xpMap: Record<string, number>;
@@ -739,6 +772,9 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
   openIndex?: number | null;
   bookmarks?: ReadonlySet<string>;
   onToggleBookmark?: (key: string) => void;
+  hints?: Record<string, HintState>;
+  onRevealHint?: (key: string, level: number) => void;
+  onOpenSheet?: (chapter: number) => void;
 }) {
   const [view, setView] = useState<View>(
     openIndex != null && openIndex >= 0 && openIndex < BASE_PATH.length
@@ -809,6 +845,10 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
         <p className="lesson-meta">
           {UI.chapter[lang]} {meta.chapter + 1} · {BASE_CHAPTERS[meta.chapter].title[lang]} · 40 XP
         </p>
+        {onRevealHint && (
+          <LabHints stepKey={key} lang={lang} level={hints?.[key]?.level ?? 0}
+            onReveal={(level) => onRevealHint(key, level)} />
+        )}
         <LabShell meta={meta} lang={lang} alreadyDone={alreadyDone}>
           <Lab lang={lang} alreadyDone={alreadyDone}
             onWin={() => { if (!alreadyDone) award(key, 40); }} />
@@ -846,6 +886,12 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
           <h2>
             <span className="chapter-num">{UI.chapter[lang]} {ci + 1}</span>
             {chapter.title[lang]}
+            {onOpenSheet && (
+              <button type="button" className="btn small sheet-btn"
+                onClick={() => onOpenSheet(ci)}>
+                {UI.sheet[lang]}
+              </button>
+            )}
           </h2>
           <p className="base-subtitle">{chapter.subtitle[lang]}</p>
           <div className="path-grid">

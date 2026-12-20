@@ -5,6 +5,10 @@ import { useEffect, useMemo, useRef, useState, type ComponentType } from "react"
 import type { Concept, Lang, PathStep } from "../data/types";
 import { CONCEPT_META, CONCEPT_META_BY_ID, PATH, stepKey } from "../data/concepts-meta";
 import { loadConcept } from "../lib/load-concept";
+import { loadQuizBank } from "../lib/load-quiz-bank";
+import { nextQuizIndex, quizIndexForDay } from "../lib/quiz-rotation";
+import Tour from "./Tour";
+import LabHints from "./LabHints";
 import Narrator from "./Narrator";
 import { applyDailyAction, dailyChallenge, dailyStatus, type DailyAction } from "../lib/daily";
 import { dueCount } from "../lib/review";
@@ -13,7 +17,7 @@ import { LANGS, UI } from "../data/i18n";
 import type { LabProps } from "./labs/shared";
 import { authClient } from "../lib/auth/client";
 import {
-  activeBookmarks, EMPTY_EXTRAS, markActive, mergeExtras, sanitizeExtras,
+  activeBookmarks, dayKey, EMPTY_EXTRAS, markActive, mergeExtras, sanitizeExtras,
   type Extras,
 } from "../lib/extras";
 import { gradeCard } from "../lib/review";
@@ -58,6 +62,7 @@ const Review = dynamic(() => import("./Review"), { ssr: false, loading });
 const Glossary = dynamic(() => import("./Glossary"), { ssr: false, loading });
 const Profile = dynamic(() => import("./Profile"), { ssr: false, loading });
 const Search = dynamic(() => import("./Search"), { ssr: false, loading });
+const ChapterSheet = dynamic(() => import("./ChapterSheet"), { ssr: false, loading });
 
 const EXTRA_TEXT = {
   en: { review: "Review", profile: "Profile & stats", bookmark: "Bookmark", bookmarked: "Bookmarked",
@@ -67,7 +72,9 @@ const EXTRA_TEXT = {
     dailyLesson: (title: string) => `Complete the lesson: ${title}`,
     dailyLab: (title: string) => `Complete the lab challenge: ${title}`,
     dailyBookmark: "Bookmark a lesson or lab you want to revisit",
-    dailyGo: "Go", loadingLesson: "Loading lesson…" },
+    dailyGo: "Go", loadingLesson: "Loading lesson…",
+    anotherQ: "Another question", questionOf: (i: number, n: number) => `Question ${i} of ${n} (rotates daily)`,
+    sheet: "🖨️ Printable sheet" },
   it: { review: "Ripasso", profile: "Profilo e statistiche", bookmark: "Segnalibro", bookmarked: "Salvato",
     all: "Tutto", done: "Completate", todo: "Da fare", marked: "Segnalibri", glossary: "Glossario",
     daily: "Sfida del giorno", dailyDone: "Fatta per oggi", dailyBonus: "bonus",
@@ -75,7 +82,9 @@ const EXTRA_TEXT = {
     dailyLesson: (title: string) => `Completa la lezione: ${title}`,
     dailyLab: (title: string) => `Completa la challenge-laboratorio: ${title}`,
     dailyBookmark: "Salva un segnalibro su una lezione o un laboratorio da rivedere",
-    dailyGo: "Vai", loadingLesson: "Carico la lezione…" },
+    dailyGo: "Vai", loadingLesson: "Carico la lezione…",
+    anotherQ: "Un'altra domanda", questionOf: (i: number, n: number) => `Domanda ${i} di ${n} (ruota ogni giorno)`,
+    sheet: "🖨️ Scheda stampabile" },
   de: { review: "Wiederholung", profile: "Profil & Statistiken", bookmark: "Lesezeichen", bookmarked: "Gespeichert",
     all: "Alle", done: "Fertig", todo: "Offen", marked: "Lesezeichen", glossary: "Glossar",
     daily: "Tagesaufgabe", dailyDone: "Für heute erledigt", dailyBonus: "Bonus",
@@ -83,7 +92,9 @@ const EXTRA_TEXT = {
     dailyLesson: (title: string) => `Schließe die Lektion ab: ${title}`,
     dailyLab: (title: string) => `Schließe die Labor-Herausforderung ab: ${title}`,
     dailyBookmark: "Setze ein Lesezeichen bei einer Lektion oder einem Labor",
-    dailyGo: "Los", loadingLesson: "Lektion wird geladen…" },
+    dailyGo: "Los", loadingLesson: "Lektion wird geladen…",
+    anotherQ: "Andere Frage", questionOf: (i: number, n: number) => `Frage ${i} von ${n} (rotiert täglich)`,
+    sheet: "🖨️ Druckbares Blatt" },
 } as const;
 const BasePath = dynamic(() => import("./BasePath"), { ssr: false, loading });
 
@@ -167,7 +178,9 @@ export default function App() {
   const [view, setView] = useState<
     { type: "map" } | { type: "step"; index: number } | { type: "review" }
     | { type: "profile" } | { type: "glossary" }
+    | { type: "sheet"; path: "base" | "advanced"; chapter: number }
   >({ type: "map" });
+  const [showTour, setShowTour] = useState(false);
   const [extras, setExtras] = useState<Extras>(EMPTY_EXTRAS);
   const [filter, setFilter] = useState<"all" | "done" | "todo" | "marked">("all");
   const [baseOpenIndex, setBaseOpenIndex] = useState<number | null>(null);
@@ -329,6 +342,18 @@ export default function App() {
     }));
   };
 
+  const revealHint = (key: string, level: number) => {
+    setExtras((e) => ({
+      ...e,
+      hints: { ...e.hints, [key]: { level, updated: Date.now() } },
+    }));
+  };
+
+  const closeTour = () => {
+    setShowTour(false);
+    setExtras((e) => e.tourDoneAt > 0 ? e : { ...e, tourDoneAt: Date.now() });
+  };
+
   const gradeReview = (cardId: string, known: boolean) => {
     dailyAction({ type: "review-graded" });
     setExtras((e) => markActive({
@@ -463,6 +488,11 @@ export default function App() {
         </p>
       )}
 
+      {profileLoaded && pathChoice && (showTour ||
+        (extras.tourDoneAt === 0 && completed.length === 0)) && (
+        <Tour lang={lang} onClose={closeTour} />
+      )}
+
       {!profileLoaded ? (
         <main className="step-view"><p className="hint">{CHOOSER[lang].loading}</p></main>
       ) : pathChoice === null ? (
@@ -484,6 +514,9 @@ export default function App() {
             </button>
           </div>
         </main>
+      ) : view.type === "sheet" ? (
+        <ChapterSheet path={view.path} chapter={view.chapter} lang={lang}
+          onBack={() => setView({ type: "map" })} />
       ) : view.type === "review" ? (
         <Review lang={lang} completed={completedSet} extras={extras}
           onGrade={gradeReview} onBack={() => setView({ type: "map" })} />
@@ -496,6 +529,7 @@ export default function App() {
           completed={completedSet} xpMap={xpMap} extras={extras}
           badges={badges.map((b) => ({ icon: b.icon, name: t.badgeNames[b.id], earned: b.earned }))}
           onBack={() => setView({ type: "map" })} onOpenKey={openKey}
+          onReplayTour={() => { setView({ type: "map" }); setShowTour(true); }}
           onAccountDeleted={() => {
             try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
             window.location.assign("/");
@@ -528,7 +562,9 @@ export default function App() {
           <BasePath key={baseOpenIndex ?? "map"} lang={lang} completed={completedSet}
             xpMap={xpMap} award={awardKey} exploreAll={exploreAll}
             openIndex={baseOpenIndex} bookmarks={bookmarks}
-            onToggleBookmark={toggleBookmark} />
+            onToggleBookmark={toggleBookmark}
+            hints={extras.hints} onRevealHint={revealHint}
+            onOpenSheet={(chapter) => setView({ type: "sheet", path: "base", chapter })} />
           <footer className="footer">
             <p>{t.footer}</p>
             <button className="btn ghost" onClick={() => {
@@ -615,7 +651,12 @@ export default function App() {
             if (steps.length === 0) return null;
             return (
               <section key={chapterIdx} className="chapter">
-                <h2><span className="chapter-num">{t.chapter} {chapterIdx + 1}</span> {chapterName}</h2>
+                <h2><span className="chapter-num">{t.chapter} {chapterIdx + 1}</span> {chapterName}
+                  <button type="button" className="btn small sheet-btn"
+                    onClick={() => setView({ type: "sheet", path: "advanced", chapter: chapterIdx })}>
+                    {EXTRA_TEXT[lang].sheet}
+                  </button>
+                </h2>
                 <div className="path-grid">
                   {steps.map(({ step, index }) => {
                     const key = stepKey(step);
@@ -667,6 +708,8 @@ export default function App() {
           onOpenLab={openLabChallenge}
           bookmarked={bookmarks.has(stepKey(PATH[view.index]))}
           onToggleBookmark={() => toggleBookmark(stepKey(PATH[view.index]))}
+          hintLevel={extras.hints[stepKey(PATH[view.index])]?.level ?? 0}
+          onRevealHint={(level) => revealHint(stepKey(PATH[view.index]), level)}
         />
       )}
     </div>
@@ -718,7 +761,7 @@ function DailyCard({ lang, daily, state, onGo }: {
   );
 }
 
-function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab, bookmarked, onToggleBookmark }: {
+function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab, bookmarked, onToggleBookmark, hintLevel, onRevealHint }: {
   step: PathStep;
   lang: Lang;
   alreadyDone: boolean;
@@ -729,6 +772,8 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
   onOpenLab: (labId: string) => void;
   bookmarked: boolean;
   onToggleBookmark: () => void;
+  hintLevel: number;
+  onRevealHint: (level: number) => void;
 }) {
   const t = UI[lang];
   const [justEarned, setJustEarned] = useState<number | null>(null);
@@ -756,7 +801,11 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
       {step.kind === "lesson"
         ? <Lesson conceptId={step.conceptId} lang={lang} onComplete={complete} onOpenLab={onOpenLab} />
         : LabComponent && (
-          <LabComponent lang={lang} onComplete={() => complete(lab!.xp)} />
+          <>
+            <LabHints stepKey={stepKey(step)} lang={lang} level={hintLevel}
+              onReveal={onRevealHint} />
+            <LabComponent lang={lang} onComplete={() => complete(lab!.xp)} />
+          </>
         )}
       {(alreadyDone || justEarned !== null) && (
         <div className="step-footer">
@@ -782,19 +831,43 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
     loadConcept(conceptId, meta.chapter).then((c) => { if (alive) setConcept(c); });
     return () => { alive = false; };
   }, [conceptId, meta.chapter]);
+  const [extraQuiz, setExtraQuiz] = useState<import("../data/types").Quiz[]>([]);
+  useEffect(() => {
+    let alive = true;
+    loadQuizBank(meta.chapter)
+      .then((bank) => { if (alive) setExtraQuiz(bank[conceptId]?.[lang] ?? []); })
+      .catch(() => { /* original quiz still works */ });
+    return () => { alive = false; };
+  }, [conceptId, meta.chapter, lang]);
+  const questions = concept
+    ? [concept.text[lang].quiz, ...extraQuiz]
+    : [];
+  const [qIndex, setQIndex] = useState<number | null>(null);
+  const activeQ = qIndex ?? quizIndexForDay(conceptId, dayKey(new Date()), Math.max(questions.length, 1));
+  const quiz = questions[Math.min(activeQ, questions.length - 1)];
   const [picked, setPicked] = useState<number | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [solved, setSolved] = useState(false);
+  const [everSolved, setEverSolved] = useState(false);
 
   const pick = (i: number) => {
-    if (solved || !concept) return;
+    if (solved || !concept || !quiz) return;
     setPicked(i);
-    if (i === concept.text[lang].quiz.correct) {
+    if (i === quiz.correct) {
       setSolved(true);
-      onComplete(LESSON_XP + (attempts === 0 ? FIRST_TRY_BONUS : 0));
+      if (!everSolved) {
+        setEverSolved(true);
+        onComplete(LESSON_XP + (attempts === 0 ? FIRST_TRY_BONUS : 0));
+      }
     } else {
       setAttempts((a) => a + 1);
     }
+  };
+
+  const anotherQuestion = () => {
+    setQIndex(nextQuizIndex(activeQ, questions.length));
+    setPicked(null);
+    setSolved(false);
   };
 
   const labId = CONCEPT_LAB[conceptId];
@@ -843,11 +916,14 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
 
       <section className="quiz">
         <h3>🧪 {t.miniQuiz}</h3>
-        <p className="quiz-q">{text.quiz.q}</p>
+        {questions.length > 1 && (
+          <p className="hint">{EXTRA_TEXT[lang].questionOf(activeQ + 1, questions.length)}</p>
+        )}
+        <p className="quiz-q">{quiz.q}</p>
         <div className="option-grid">
-          {text.quiz.options.map((o, i) => (
+          {quiz.options.map((o, i) => (
             <button key={i}
-              className={`option-card ${picked === i ? (i === text.quiz.correct ? "correct" : "wrong") : ""}`}
+              className={`option-card ${picked === i ? (i === quiz.correct ? "correct" : "wrong") : ""}`}
               onClick={() => pick(i)}>
               <strong>{o}</strong>
             </button>
@@ -856,9 +932,14 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
         {picked !== null && !solved && <p className="feedback bad">💡 {t.notQuite}</p>}
         {solved && (
           <p className="feedback ok">
-            ✅ {t.correct} {text.quiz.explain}
+            ✅ {t.correct} {quiz.explain}
             {attempts === 0 ? ` 🌟 ${t.firstTryBonus}` : ""}
           </p>
+        )}
+        {solved && questions.length > 1 && (
+          <button type="button" className="btn small" onClick={anotherQuestion}>
+            🔁 {EXTRA_TEXT[lang].anotherQ}
+          </button>
         )}
       </section>
     </article>

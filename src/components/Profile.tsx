@@ -40,6 +40,7 @@ const TEXT = {
     cancel: "Cancel",
     deleting: "Deleting…",
     deleteFailed: "Deletion failed. Please try again.",
+    tour: "🧭 Replay the welcome tour",
     authRemains: "Your learning data was deleted. The sign-in account itself could not be deleted automatically; you have been signed out. Contact us to remove it fully.",
   },
   it: {
@@ -69,6 +70,7 @@ const TEXT = {
     cancel: "Annulla",
     deleting: "Cancellazione…",
     deleteFailed: "Cancellazione non riuscita. Riprova.",
+    tour: "🧭 Rivedi il tour di benvenuto",
     authRemains: "I tuoi dati di apprendimento sono stati cancellati. L'account di accesso non è stato cancellato automaticamente; sei stato disconnesso. Contattaci per rimuoverlo del tutto.",
   },
   de: {
@@ -98,13 +100,14 @@ const TEXT = {
     cancel: "Abbrechen",
     deleting: "Löschen…",
     deleteFailed: "Löschen fehlgeschlagen. Bitte erneut versuchen.",
+    tour: "🧭 Willkommenstour erneut ansehen",
     authRemains: "Deine Lerndaten wurden gelöscht. Das Anmeldekonto selbst konnte nicht automatisch gelöscht werden; du wurdest abgemeldet. Kontaktiere uns für die vollständige Entfernung.",
   },
 } as const;
 
 export interface BadgeInfo { icon: string; name: string; earned: boolean }
 
-export default function Profile({ lang, userName, completed, xpMap, extras, badges, onBack, onOpenKey, onAccountDeleted }: {
+export default function Profile({ lang, userName, completed, xpMap, extras, badges, onBack, onOpenKey, onAccountDeleted, onReplayTour }: {
   lang: Lang;
   userName: string;
   completed: ReadonlySet<string>;
@@ -114,6 +117,7 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
   onBack: () => void;
   onOpenKey: (key: string) => void;
   onAccountDeleted: () => void;
+  onReplayTour?: () => void;
 }) {
   const t = TEXT[lang];
   const [copied, setCopied] = useState(false);
@@ -348,6 +352,12 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
             <button type="button" className="btn" onClick={share}>{t.share}</button>
             {copied && <span aria-live="polite">{t.copied}</span>}
           </div>
+        </div>
+      )}
+
+      {onReplayTour && (
+        <div className="button-row">
+          <button type="button" className="btn" onClick={onReplayTour}>{t.tour}</button>
         </div>
       )}
 

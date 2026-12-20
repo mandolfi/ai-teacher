@@ -1,0 +1,146 @@
+import type { Lang, Quiz } from "../types";
+
+const q = (question: string, options: [string, string, string], correct: number, explain: string): Quiz => ({ q: question, options, correct, explain });
+
+export const QUIZ_CH03: Record<string, Record<Lang, Quiz[]>> = {
+  "linear-regression": {
+    en: [
+      q("Why can a single extreme outlier pull a least-squares regression line strongly towards itself?", ["Because the intercept must pass through every point", "Because squaring makes its large residual contribute disproportionately to the loss", "Because outliers always receive the largest weight w"], 1, "Mean squared error penalises large mistakes disproportionately, so one huge residual can dominate the fit."),
+      q("Rent rises faster for large flats near the centre than size and distance alone would add up to. What must you do for linear regression to capture this interaction?", ["Let gradient descent change the intercept during prediction", "Replace the target with class labels", "Add an interaction feature such as size × distance"], 2, "The model is only a weighted sum of its features; curves and interactions must be supplied as extra features."),
+    ],
+    it: [
+      q("Perché un singolo outlier estremo può tirare fortemente verso di sé una retta di regressione ai minimi quadrati?", ["Perché l'intercetta deve passare per ogni punto", "Perché il quadrato fa contribuire il suo grande residuo in modo sproporzionato alla loss", "Perché gli outlier ricevono sempre il peso w più grande"], 1, "L'errore quadratico medio penalizza in modo sproporzionato gli errori grandi, quindi un residuo enorme può dominare il fit."),
+      q("L'affitto cresce più in fretta per appartamenti grandi vicino al centro di quanto superficie e distanza da sole sommerebbero. Che cosa devi fare perché la regressione lineare catturi questa interazione?", ["Lasciare che la discesa del gradiente cambi l'intercetta durante la previsione", "Sostituire il target con etichette di classe", "Aggiungere una feature di interazione come superficie × distanza"], 2, "Il modello è solo una somma pesata delle sue feature; curve e interazioni vanno fornite come feature extra."),
+    ],
+    de: [
+      q("Warum kann ein einzelner extremer Ausreißer eine Regressionsgerade der kleinsten Quadrate stark zu sich ziehen?", ["Weil der Achsenabschnitt durch jeden Punkt laufen muss", "Weil das Quadrieren sein großes Residuum überproportional zur Loss beitragen lässt", "Weil Ausreißer immer das größte Gewicht w erhalten"], 1, "Der mittlere quadratische Fehler bestraft große Fehler überproportional, sodass ein riesiges Residuum die Anpassung dominieren kann."),
+      q("Die Miete steigt für große Wohnungen nahe dem Zentrum schneller, als Fläche und Entfernung allein sich addieren würden. Was musst du tun, damit die lineare Regression diese Wechselwirkung erfasst?", ["Den Gradientenabstieg den Achsenabschnitt während der Vorhersage ändern lassen", "Die Zielgröße durch Klassenlabels ersetzen", "Ein Wechselwirkungsmerkmal wie Fläche × Entfernung ergänzen"], 2, "Das Modell ist nur eine gewichtete Summe seiner Merkmale; Kurven und Wechselwirkungen müssen als zusätzliche Merkmale geliefert werden."),
+    ],
+  },
+  "logistic-regression": {
+    en: [
+      q("For cancer screening you lower the decision threshold from p = 0.5 to p = 0.1. What trade-off are you accepting?", ["More false alarms in exchange for missing fewer real cases", "Fewer false alarms and fewer missed cases at the same time", "Better calibrated probabilities from the sigmoid"], 0, "The threshold is a choice: flagging earlier catches more true cases but also raises more false alarms."),
+      q("A logistic model assigns p = 0.01 to the true class. Why does cross-entropy punish this far more than p = 0.5?", ["Because the sigmoid output leaves the range 0 to 1", "Because the decision boundary stops being a hyperplane", "Because the loss −log p grows steeply as p approaches 0, penalising confident errors"], 2, "Cross-entropy grows steeply when the model is confidently wrong, which is exactly the p = 0.01 case."),
+    ],
+    it: [
+      q("Per lo screening di un tumore abbassi la soglia decisionale da p = 0,5 a p = 0,1. Quale compromesso accetti?", ["Più falsi allarmi in cambio di perdere meno casi reali", "Meno falsi allarmi e meno casi persi allo stesso tempo", "Probabilità meglio calibrate dalla sigmoide"], 0, "La soglia è una scelta: segnalare prima cattura più casi veri ma genera anche più falsi allarmi."),
+      q("Un modello logistico assegna p = 0,01 alla classe vera. Perché la cross-entropy lo punisce molto più di p = 0,5?", ["Perché l'output della sigmoide esce dall'intervallo tra 0 e 1", "Perché il confine decisionale smette di essere un iperpiano", "Perché la loss −log p cresce rapidamente quando p si avvicina a 0, penalizzando gli errori sicuri"], 2, "La cross-entropy cresce rapidamente quando il modello sbaglia con sicurezza, esattamente il caso p = 0,01."),
+    ],
+    de: [
+      q("Beim Krebs-Screening senkst du die Entscheidungsschwelle von p = 0,5 auf p = 0,1. Welchen Kompromiss nimmst du in Kauf?", ["Mehr Fehlalarme im Austausch dafür, weniger echte Fälle zu übersehen", "Weniger Fehlalarme und weniger übersehene Fälle zugleich", "Besser kalibrierte Wahrscheinlichkeiten durch die Sigmoidfunktion"], 0, "Die Schwelle ist eine Entscheidung: Früheres Markieren erwischt mehr echte Fälle, erzeugt aber auch mehr Fehlalarme."),
+      q("Ein logistisches Modell weist der wahren Klasse p = 0,01 zu. Warum bestraft die Kreuzentropie das weit stärker als p = 0,5?", ["Weil die Sigmoid-Ausgabe den Bereich 0 bis 1 verlässt", "Weil die Entscheidungsgrenze keine Hyperebene mehr ist", "Weil die Loss −log p steil wächst, wenn p gegen 0 geht, und selbstsichere Fehler bestraft"], 2, "Die Kreuzentropie wächst steil, wenn das Modell selbstsicher falsch liegt — genau der Fall p = 0,01."),
+    ],
+  },
+  "knn": {
+    en: [
+      q("With k = 1, a single mislabelled training point sits in the middle of the other class. What happens to new points near it?", ["They are classified as the outlier's class, because the lone nearest neighbour decides", "They are averaged with all training points, so the outlier barely matters", "KNN ignores it, since it builds a smooth global model"], 0, "k = 1 memorises noise and outliers: the single nearest neighbour has the only vote."),
+      q("Why does KNN prediction get slow and memory-hungry on a huge training set, even though training is almost instant?", ["The sigmoid must be evaluated for every class", "Each query must be compared with the stored training examples to find its neighbours", "Gradient descent has to run again for every new point"], 1, "KNN is lazy learning: it stores the data and does almost all computation at prediction time."),
+    ],
+    it: [
+      q("Con k = 1, un singolo punto di addestramento mal etichettato si trova in mezzo all'altra classe. Che cosa succede ai nuovi punti vicino a esso?", ["Vengono classificati come la classe dell'outlier, perché decide l'unico vicino più prossimo", "Vengono mediati con tutti i punti di addestramento, quindi l'outlier conta poco", "KNN lo ignora, perché costruisce un modello globale regolare"], 0, "k = 1 memorizza rumore e outlier: l'unico vicino più prossimo ha l'unico voto."),
+      q("Perché la previsione KNN diventa lenta e avida di memoria su un training set enorme, anche se l'addestramento è quasi istantaneo?", ["La sigmoide va valutata per ogni classe", "Ogni query va confrontata con gli esempi di addestramento memorizzati per trovare i suoi vicini", "La discesa del gradiente deve ripartire per ogni nuovo punto"], 1, "KNN è apprendimento pigro: memorizza i dati e fa quasi tutto il calcolo al momento della previsione."),
+    ],
+    de: [
+      q("Mit k = 1 liegt ein einzelner falsch beschrifteter Trainingspunkt mitten in der anderen Klasse. Was geschieht mit neuen Punkten in seiner Nähe?", ["Sie werden als Klasse des Ausreißers klassifiziert, weil der einzige nächste Nachbar entscheidet", "Sie werden mit allen Trainingspunkten gemittelt, sodass der Ausreißer kaum zählt", "KNN ignoriert ihn, weil es ein glattes globales Modell baut"], 0, "k = 1 memoriert Rauschen und Ausreißer: Der einzige nächste Nachbar hat die einzige Stimme."),
+      q("Warum wird die KNN-Vorhersage auf einem riesigen Trainingsset langsam und speicherhungrig, obwohl das Training fast sofort geht?", ["Die Sigmoidfunktion muss für jede Klasse ausgewertet werden", "Jede Anfrage muss mit den gespeicherten Trainingsbeispielen verglichen werden, um ihre Nachbarn zu finden", "Der Gradientenabstieg muss für jeden neuen Punkt neu laufen"], 1, "KNN ist Lazy Learning: Es speichert die Daten und erledigt fast die gesamte Berechnung bei der Vorhersage."),
+    ],
+  },
+  "decision-trees": {
+    en: [
+      q("The true class boundary runs diagonally across two features. Why does a decision tree need many splits to approximate it?", ["Because Gini impurity cannot be computed for diagonal boundaries", "Because trees require feature scaling before splitting", "Because each split tests one feature, so the boundary becomes an axis-aligned staircase"], 2, "Splits are axis-aligned questions about single features, so diagonal boundaries need many staircase steps."),
+      q("A very deep tree reaches 100% training accuracy but performs worse on new data than a pruned tree. What is the best explanation?", ["It has memorised noise in the training data instead of learning general patterns", "Pruning increases the impurity of every leaf", "Deep trees cannot output a majority class at their leaves"], 0, "Perfect training fit usually means memorised noise; limiting depth trades training accuracy for generalisation."),
+    ],
+    it: [
+      q("Il vero confine tra le classi corre in diagonale rispetto a due feature. Perché un albero decisionale ha bisogno di molte divisioni per approssimarlo?", ["Perché l'impurità di Gini non si può calcolare per confini diagonali", "Perché gli alberi richiedono la scalatura delle feature prima di dividere", "Perché ogni divisione testa una sola feature, quindi il confine diventa una scala allineata agli assi"], 2, "Le divisioni sono domande allineate agli assi su singole feature, quindi i confini diagonali richiedono molti gradini."),
+      q("Un albero molto profondo raggiunge il 100% di accuratezza sul training ma va peggio su dati nuovi di un albero potato. Qual è la spiegazione migliore?", ["Ha memorizzato il rumore nei dati di addestramento invece di imparare pattern generali", "La potatura aumenta l'impurità di ogni foglia", "Gli alberi profondi non possono restituire una classe di maggioranza nelle foglie"], 0, "Un fit perfetto sul training di solito significa rumore memorizzato; limitare la profondità scambia accuratezza sul training con generalizzazione."),
+    ],
+    de: [
+      q("Die wahre Klassengrenze verläuft diagonal über zwei Merkmale. Warum braucht ein Entscheidungsbaum viele Aufteilungen, um sie zu approximieren?", ["Weil die Gini-Unreinheit für diagonale Grenzen nicht berechnet werden kann", "Weil Bäume vor dem Teilen Merkmalsskalierung verlangen", "Weil jede Aufteilung ein Merkmal testet, sodass die Grenze eine achsenparallele Treppe wird"], 2, "Aufteilungen sind achsenparallele Fragen zu einzelnen Merkmalen, diagonale Grenzen brauchen also viele Treppenstufen."),
+      q("Ein sehr tiefer Baum erreicht 100 % Trainingsgenauigkeit, schneidet auf neuen Daten aber schlechter ab als ein gestutzter Baum. Was ist die beste Erklärung?", ["Er hat Rauschen in den Trainingsdaten memoriert, statt allgemeine Muster zu lernen", "Pruning erhöht die Unreinheit jedes Blatts", "Tiefe Bäume können an ihren Blättern keine Mehrheitsklasse ausgeben"], 0, "Perfekte Trainingsanpassung heißt meist memoriertes Rauschen; Tiefenbegrenzung tauscht Trainingsgenauigkeit gegen Generalisierung."),
+    ],
+  },
+  "random-forests": {
+    en: [
+      q("Each tree in a random forest is trained on a bootstrap sample. What does that imply for the original training examples?", ["Every example appears exactly once in every tree's sample", "Some examples appear several times and others are left out, giving out-of-bag examples for error estimation", "Examples are sorted by class before sampling"], 1, "Bootstrap sampling draws with replacement, so the left-out examples can estimate error out-of-bag."),
+      q("You increase a random forest from 200 to 2,000 trees and validation accuracy barely changes. Why is this expected?", ["Extra trees mainly cost computation; they do not overfit the way deeper trees do", "The forest stops voting after 200 trees", "Bootstrap samples become identical once the forest is large"], 0, "More trees rarely overfit — depth, leaf size and feature subset size are the real tuning knobs."),
+    ],
+    it: [
+      q("Ogni albero di una random forest è addestrato su un campione bootstrap. Che cosa implica per gli esempi di addestramento originali?", ["Ogni esempio compare esattamente una volta nel campione di ogni albero", "Alcuni esempi compaiono più volte e altri restano fuori, fornendo esempi out-of-bag per stimare l'errore", "Gli esempi vengono ordinati per classe prima del campionamento"], 1, "Il campionamento bootstrap estrae con reinserimento, quindi gli esempi esclusi possono stimare l'errore out-of-bag."),
+      q("Aumenti una random forest da 200 a 2.000 alberi e l'accuratezza di validazione cambia appena. Perché è atteso?", ["Alberi extra costano soprattutto calcolo; non causano overfitting come alberi più profondi", "La foresta smette di votare dopo 200 alberi", "I campioni bootstrap diventano identici quando la foresta è grande"], 0, "Più alberi raramente causano overfitting: profondità, dimensione delle foglie e sottoinsieme di feature sono le vere manopole."),
+    ],
+    de: [
+      q("Jeder Baum eines Random Forest wird auf einer Bootstrap-Stichprobe trainiert. Was bedeutet das für die ursprünglichen Trainingsbeispiele?", ["Jedes Beispiel kommt in der Stichprobe jedes Baums genau einmal vor", "Manche Beispiele kommen mehrfach vor und andere bleiben außen vor, was Out-of-Bag-Beispiele zur Fehlerschätzung liefert", "Beispiele werden vor dem Ziehen nach Klasse sortiert"], 1, "Bootstrap zieht mit Zurücklegen, sodass die ausgelassenen Beispiele den Fehler out-of-bag schätzen können."),
+      q("Du erhöhst einen Random Forest von 200 auf 2.000 Bäume und die Validierungsgenauigkeit ändert sich kaum. Warum ist das zu erwarten?", ["Zusätzliche Bäume kosten vor allem Rechenzeit; sie überanpassen nicht wie tiefere Bäume", "Der Forest hört nach 200 Bäumen auf abzustimmen", "Bootstrap-Stichproben werden identisch, sobald der Forest groß ist"], 0, "Mehr Bäume überanpassen selten — Tiefe, Blattgröße und Merkmalsteilmenge sind die echten Stellschrauben."),
+    ],
+  },
+  "gradient-boosting": {
+    en: [
+      q("You halve the learning rate in gradient boosting. What adjustment typically goes with it?", ["Use shallower trees of depth 1 only", "Remove early stopping, since overfitting becomes impossible", "Allow roughly more boosting rounds, since each tree now contributes a smaller step"], 2, "Learning rate and number of trees trade off: smaller steps need more rounds but often generalise better."),
+      q("How does boosting differ from bagging in what it mainly improves?", ["Boosting sequentially fits residuals and mainly reduces bias; bagging averages independent trees and mainly reduces variance", "Boosting averages independent trees; bagging fits residuals sequentially", "Both only reduce variance, boosting just uses deeper trees"], 0, "Boosting corrects its own errors round by round, while bagging cancels variance by averaging decorrelated trees."),
+    ],
+    it: [
+      q("Dimezzi il learning rate nel gradient boosting. Quale aggiustamento lo accompagna tipicamente?", ["Usare solo alberi di profondità 1", "Rimuovere l'early stopping, perché l'overfitting diventa impossibile", "Consentire circa più round di boosting, perché ogni albero contribuisce ora con un passo più piccolo"], 2, "Learning rate e numero di alberi si compensano: passi più piccoli richiedono più round ma spesso generalizzano meglio."),
+      q("In che cosa differisce il boosting dal bagging rispetto a ciò che migliora principalmente?", ["Il boosting si adatta in sequenza ai residui e riduce soprattutto il bias; il bagging media alberi indipendenti e riduce soprattutto la varianza", "Il boosting media alberi indipendenti; il bagging si adatta ai residui in sequenza", "Entrambi riducono solo la varianza, il boosting usa solo alberi più profondi"], 0, "Il boosting corregge i propri errori round dopo round, mentre il bagging cancella la varianza mediando alberi decorrelati."),
+    ],
+    de: [
+      q("Du halbierst die Lernrate beim Gradient Boosting. Welche Anpassung gehört typischerweise dazu?", ["Nur noch Bäume der Tiefe 1 verwenden", "Early Stopping entfernen, weil Überanpassung unmöglich wird", "Ungefähr mehr Boosting-Runden zulassen, weil jeder Baum nun einen kleineren Schritt beiträgt"], 2, "Lernrate und Baumzahl gleichen sich aus: Kleinere Schritte brauchen mehr Runden, generalisieren aber oft besser."),
+      q("Worin unterscheidet sich Boosting von Bagging bei dem, was es hauptsächlich verbessert?", ["Boosting passt sich sequenziell an Residuen an und senkt vor allem den Bias; Bagging mittelt unabhängige Bäume und senkt vor allem die Varianz", "Boosting mittelt unabhängige Bäume; Bagging passt sich sequenziell an Residuen an", "Beide senken nur die Varianz, Boosting nutzt bloß tiefere Bäume"], 0, "Boosting korrigiert seine Fehler Runde für Runde, während Bagging Varianz durch Mittelung dekorrelierter Bäume löscht."),
+    ],
+  },
+  "support-vector-machines": {
+    en: [
+      q("What does the kernel trick let an SVM do without explicitly computing a high-dimensional transformation?", ["Output calibrated probabilities for each class", "Learn curved decision boundaries, e.g. with an RBF kernel, via similarity in a transformed space", "Ignore feature scaling entirely"], 1, "The kernel defines similarity in an implicit transformed space, yielding nonlinear boundaries."),
+      q("You raise the SVM parameter C a lot. What are you asking the optimiser to prioritise?", ["A wider margin, even if more training points violate it", "Fewer support vectors, whatever the margin", "Penalising margin violations more heavily, even at the cost of a narrower margin"], 2, "C controls the penalty for violations: large C fits the training points harder and accepts a narrower margin."),
+    ],
+    it: [
+      q("Che cosa permette di fare il kernel trick a una SVM senza calcolare esplicitamente una trasformazione ad alta dimensionalità?", ["Produrre probabilità calibrate per ogni classe", "Imparare confini decisionali curvi, per esempio con kernel RBF, tramite la similarità in uno spazio trasformato", "Ignorare del tutto la scalatura delle feature"], 1, "Il kernel definisce la similarità in uno spazio trasformato implicito, producendo confini non lineari."),
+      q("Alzi molto il parametro C di una SVM. Che cosa chiedi all'ottimizzatore di privilegiare?", ["Un margine più largo, anche se più punti di addestramento lo violano", "Meno vettori di supporto, qualunque sia il margine", "Penalizzare più pesantemente le violazioni del margine, anche a costo di un margine più stretto"], 2, "C controlla la penalità per le violazioni: un C grande si adatta di più ai punti di addestramento e accetta un margine più stretto."),
+    ],
+    de: [
+      q("Was ermöglicht der Kernel-Trick einer SVM, ohne eine hochdimensionale Transformation explizit zu berechnen?", ["Kalibrierte Wahrscheinlichkeiten für jede Klasse auszugeben", "Gekrümmte Entscheidungsgrenzen zu lernen, z. B. mit RBF-Kernel, über Ähnlichkeit in einem transformierten Raum", "Merkmalsskalierung vollständig zu ignorieren"], 1, "Der Kernel definiert Ähnlichkeit in einem implizit transformierten Raum und liefert so nichtlineare Grenzen."),
+      q("Du erhöhst den SVM-Parameter C stark. Was soll der Optimierer dann priorisieren?", ["Einen breiteren Margin, selbst wenn mehr Trainingspunkte ihn verletzen", "Weniger Support Vectors, egal wie der Margin ausfällt", "Margin-Verletzungen stärker zu bestrafen, selbst um den Preis eines schmaleren Margins"], 2, "C steuert die Strafe für Verletzungen: Großes C passt sich den Trainingspunkten härter an und nimmt einen schmaleren Margin in Kauf."),
+    ],
+  },
+  "naive-bayes": {
+    en: [
+      q("A spam filter trained with Naive Bayes sees a word that never occurred in spam during training. Why is smoothing essential here?", ["Without it, P(word | spam) = 0 would veto the whole spam class, whatever the other words say", "Without it, the class priors cannot be estimated", "Without it, log-probabilities cannot be summed"], 0, "A single zero likelihood multiplies the whole class score to zero, so unseen values must be smoothed."),
+      q("Naive Bayes probabilities are often close to 0 or 1 even when the evidence is weak. Why, and why does classification still often work?", ["The priors dominate; ranking works because training is just counting", "Correlated features get counted as independent evidence, inflating confidence, but the class ranking is frequently still correct", "The sigmoid saturates; ranking works because of the threshold"], 1, "The false independence assumption makes probabilities overconfident and poorly calibrated, yet the winning class is often right."),
+    ],
+    it: [
+      q("Un filtro antispam addestrato con Naive Bayes vede una parola mai comparsa nello spam durante l'addestramento. Perché lo smoothing è essenziale?", ["Senza, P(parola | spam) = 0 porrebbe il veto all'intera classe spam, qualunque cosa dicano le altre parole", "Senza, le prior di classe non si possono stimare", "Senza, i logaritmi delle probabilità non si possono sommare"], 0, "Una singola verosimiglianza zero moltiplica a zero l'intero punteggio della classe, quindi i valori mai visti vanno smussati."),
+      q("Le probabilità di Naive Bayes sono spesso vicine a 0 o 1 anche con evidenza debole. Perché, e perché la classificazione funziona comunque spesso?", ["Dominano le prior; l'ordinamento funziona perché l'addestramento è solo contare", "Feature correlate vengono contate come evidenza indipendente, gonfiando la sicurezza, ma l'ordinamento delle classi è di frequente comunque corretto", "La sigmoide satura; l'ordinamento funziona grazie alla soglia"], 1, "La falsa assunzione di indipendenza rende le probabilità troppo sicure e mal calibrate, eppure la classe vincente è spesso quella giusta."),
+    ],
+    de: [
+      q("Ein mit Naive Bayes trainierter Spamfilter sieht ein Wort, das im Training nie in Spam vorkam. Warum ist Glättung hier unverzichtbar?", ["Ohne sie würde P(Wort | Spam) = 0 die ganze Spam-Klasse vetieren, egal was die anderen Wörter sagen", "Ohne sie lassen sich die Klassen-Priors nicht schätzen", "Ohne sie lassen sich Log-Wahrscheinlichkeiten nicht summieren"], 0, "Eine einzige Null-Likelihood multipliziert den gesamten Klassen-Score auf null, also müssen ungesehene Werte geglättet werden."),
+      q("Naive-Bayes-Wahrscheinlichkeiten liegen oft nahe 0 oder 1, selbst bei schwacher Evidenz. Warum, und warum funktioniert die Klassifikation trotzdem oft?", ["Die Priors dominieren; die Rangfolge funktioniert, weil Training nur Zählen ist", "Korrelierte Merkmale werden als unabhängige Evidenz gezählt und blähen die Sicherheit auf, doch die Klassenrangfolge ist häufig trotzdem korrekt", "Die Sigmoidfunktion sättigt; die Rangfolge funktioniert dank der Schwelle"], 1, "Die falsche Unabhängigkeitsannahme macht Wahrscheinlichkeiten übermäßig sicher und schlecht kalibriert, doch die Gewinnklasse stimmt oft."),
+    ],
+  },
+  "k-means-clustering": {
+    en: [
+      q("Your data forms two long, curved, moon-shaped groups. Why will k-means with k = 2 probably cut them up wrongly?", ["It assumes roughly spherical, similarly sized clusters around centroids", "It needs class labels to follow curved shapes", "It always returns more clusters than k"], 0, "Assigning points to the nearest centroid imposes spherical clusters; elongated shapes get split incorrectly."),
+      q("You run k-means on pure random noise and get five tidy clusters. What can you conclude?", ["The noise secretly contains five real groups", "Almost nothing: k-means always returns k clusters, even in structureless data", "The elbow method has proven k = 5 is correct"], 1, "Finding clusters does not prove real groups exist; choosing k needs judgement such as the elbow method or silhouette score."),
+    ],
+    it: [
+      q("I tuoi dati formano due gruppi lunghi e curvi a forma di mezzaluna. Perché k-means con k = 2 probabilmente li taglierà in modo sbagliato?", ["Assume cluster circa sferici e di dimensioni simili attorno ai centroidi", "Ha bisogno di etichette di classe per seguire forme curve", "Restituisce sempre più cluster di k"], 0, "Assegnare i punti al centroide più vicino impone cluster sferici; le forme allungate vengono divise in modo errato."),
+      q("Esegui k-means su rumore puramente casuale e ottieni cinque cluster ordinati. Che cosa puoi concludere?", ["Il rumore contiene segretamente cinque gruppi reali", "Quasi nulla: k-means restituisce sempre k cluster, anche in dati senza struttura", "Il metodo del gomito ha dimostrato che k = 5 è corretto"], 1, "Trovare cluster non dimostra che esistano gruppi reali; la scelta di k richiede giudizio, come metodo del gomito o silhouette score."),
+    ],
+    de: [
+      q("Deine Daten bilden zwei lange, gekrümmte, mondförmige Gruppen. Warum wird K-Means mit k = 2 sie wahrscheinlich falsch zerschneiden?", ["Es nimmt annähernd kugelförmige, ähnlich große Cluster um Zentroiden an", "Es braucht Klassenlabels, um gekrümmten Formen zu folgen", "Es liefert immer mehr Cluster als k"], 0, "Punkte dem nächsten Zentroid zuzuordnen erzwingt kugelförmige Cluster; langgestreckte Formen werden falsch geteilt."),
+      q("Du lässt K-Means auf reinem Zufallsrauschen laufen und erhältst fünf ordentliche Cluster. Was kannst du schließen?", ["Das Rauschen enthält heimlich fünf echte Gruppen", "Fast nichts: K-Means liefert immer k Cluster, selbst in strukturlosen Daten", "Die Elbow-Methode hat bewiesen, dass k = 5 richtig ist"], 1, "Cluster zu finden beweist nicht, dass echte Gruppen existieren; die Wahl von k braucht Urteil wie Elbow-Methode oder Silhouette-Score."),
+    ],
+  },
+  "pca-dimensionality-reduction": {
+    en: [
+      q("A rare but decisive predictor varies very little across patients. What risk does PCA pose for it?", ["PCA will always keep it, because it looks at the labels", "It may be dropped, since PCA keeps high-variance directions regardless of relevance to the label", "It will be turned into the first principal component"], 1, "PCA is unsupervised: it keeps directions of high variance, which need not be the ones that matter for your label."),
+      q("In PCA, what does a component's eigenvalue tell you, and how are components ordered?", ["The number of original features it replaces; ordered by mean", "How well it separates the classes; ordered by accuracy", "How much variance it captures; ordered from largest to smallest eigenvalue"], 2, "Components are eigenvectors of the covariance matrix ranked by eigenvalue, i.e. by explained variance."),
+    ],
+    it: [
+      q("Un predittore raro ma decisivo varia pochissimo tra i pazienti. Che rischio comporta la PCA per esso?", ["La PCA lo terrà sempre, perché guarda le etichette", "Potrebbe essere scartato, perché la PCA conserva le direzioni ad alta varianza indipendentemente dalla rilevanza per l'etichetta", "Diventerà la prima componente principale"], 1, "La PCA è non supervisionata: conserva le direzioni ad alta varianza, che non sono necessariamente quelle rilevanti per la tua etichetta."),
+      q("Nella PCA, che cosa indica l'autovalore di una componente e come sono ordinate le componenti?", ["Il numero di feature originali che sostituisce; ordinate per media", "Quanto bene separa le classi; ordinate per accuratezza", "Quanta varianza cattura; ordinate da autovalore più grande a più piccolo"], 2, "Le componenti sono autovettori della matrice di covarianza ordinati per autovalore, cioè per varianza spiegata."),
+    ],
+    de: [
+      q("Ein seltener, aber entscheidender Prädiktor variiert kaum zwischen Patienten. Welche Gefahr bedeutet PCA für ihn?", ["PCA behält ihn immer, weil sie die Labels betrachtet", "Er könnte wegfallen, weil PCA Richtungen hoher Varianz behält, unabhängig von der Relevanz für das Label", "Er wird zur ersten Hauptkomponente"], 1, "PCA ist unüberwacht: Sie behält Richtungen hoher Varianz, die nicht die für dein Label relevanten sein müssen."),
+      q("Was sagt der Eigenwert einer Komponente bei PCA aus, und wie sind die Komponenten geordnet?", ["Die Zahl der Originalmerkmale, die sie ersetzt; geordnet nach Mittelwert", "Wie gut sie die Klassen trennt; geordnet nach Genauigkeit", "Wie viel Varianz sie erfasst; geordnet vom größten zum kleinsten Eigenwert"], 2, "Komponenten sind Eigenvektoren der Kovarianzmatrix, geordnet nach Eigenwert, also nach erklärter Varianz."),
+    ],
+  },
+};

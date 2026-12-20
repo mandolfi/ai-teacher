@@ -289,3 +289,36 @@ section.narrating{background:#fff7e6;border-radius:14px;box-shadow:0 0 0 3px var
 .danger-zone{border:3px solid #f3b8b8;background:#fff5f5;border-radius:18px;padding:18px 20px;margin:22px 0}
 .btn.danger{background:#c0392b;color:#fff}
 .btn.danger:disabled{opacity:.45}
+
+/* welcome tour, lab hints, printable chapter sheets */
+.tour-overlay{position:fixed;inset:0;z-index:60;background:rgba(15,18,38,.72);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.tour-card{background:var(--card);border-radius:24px;box-shadow:var(--shadow);
+  max-width:560px;width:100%;padding:30px clamp(20px,5vw,40px);text-align:center}
+.tour-icon{font-size:3rem;margin:0}
+.tour-card h2{margin:10px 0}
+.tour-body{line-height:1.65;color:var(--muted);margin:0 0 8px}
+.tour-actions{justify-content:flex-start;margin-top:18px}
+.tour-spacer{flex:1}
+.lab-hints{background:#fff7e6;border:2px dashed var(--gold);border-radius:var(--radius);
+  padding:16px 18px;margin:18px 0;line-height:1.6}
+.lab-hints-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.lab-hint{margin:8px 0;background:rgba(255,255,255,.65);border-radius:12px;padding:10px 14px}
+.lab-hints-note{margin-top:10px;font-size:.9rem}
+.chapter-sheet{margin-top:10px}
+.sheet-kicker{color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:.85rem}
+.sheet-lesson{border-top:3px solid #e6e8f7;padding:18px 0;break-inside:avoid}
+.sheet-lesson h2{margin:0 0 8px;font-size:1.3rem}
+.sheet-lesson p{line-height:1.65;margin:0}
+.sheet-lesson h3{margin:14px 0 6px;font-size:1rem}
+.sheet-lesson ul{margin:0;padding-left:20px;line-height:1.65}
+.sheet-notes{margin-top:14px;color:var(--muted);font-weight:700;font-size:.9rem}
+.sheet-lines{height:96px;margin-top:6px;border-radius:8px;
+  background:repeating-linear-gradient(180deg,transparent 0,transparent 31px,#dfe2f5 31px,#dfe2f5 32px)}
+.sheet-btn{margin-left:auto}
+@media print{
+  body.printing-sheet *{visibility:hidden}
+  body.printing-sheet #chapter-sheet,body.printing-sheet #chapter-sheet *{visibility:visible}
+  body.printing-sheet #chapter-sheet{position:absolute;inset:24px auto auto 24px;right:24px}
+  .no-print{display:none!important}
+}

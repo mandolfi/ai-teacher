@@ -70,6 +70,19 @@ guardrails and the EU AI Act.
 - **Your data, your control**: download everything stored about you as JSON
   from your profile, or delete your account and data self-service with a
   typed confirmation.
+- **Quiz bank**: 3 questions per lesson in both paths (120 lessons x 3
+  languages x 3 = 1,080 questions), rotating by day so revisiting a lesson
+  really tests you; XP only for the first completion, no farming.
+- **Lab hints**: 3 progressive hints for every one of the 27 lab challenges
+  (concept -> strategy -> almost the move, never the exact solution),
+  shown as a count and never costing XP.
+- **Welcome tour**: four skippable screens at first login, replayable from
+  the profile.
+- **Offline mode**: a conservative, versioned service worker — network-first
+  pages, cache only for static assets and already-opened lesson chunks,
+  never for API/auth/progress — with a trilingual offline page.
+- **Printable chapter sheets**: key idea + 3 takeaways per lesson with lined
+  note space, for every chapter of both paths.
 - **Security headers** on every route (CSP, nosniff, referrer policy,
   frame denial, permissions policy). The CSP is intentionally prudent until
   Google login is verified in production — then tighten it (see checklist).
@@ -82,7 +95,7 @@ npm run dev      # http://localhost:3000
 npm run build    # production build
 npm start        # serve the production build
 npm run typecheck  # tsc --noEmit
-npm test         # all engine/logic tests + 100/100 scene coverage
+npm test         # engine/logic tests + scene coverage + content validation
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs install, typecheck, tests
@@ -151,6 +164,8 @@ src/
     base.ts       Base path: 20 lessons, 5 chapters, 5 easy lab challenges
     labs.ts       Advanced lab-challenge metadata
     glossary.ts   60 glossary terms EN/IT/DE, linked to lessons
+    quiz-bank/    +2 quiz questions per lesson (ch01..ch10, base)
+    lab-hints.ts  3 progressive hints x 27 labs x 3 languages
     concepts-meta.ts / base-meta.ts
                   GENERATED lightweight metadata (titles/ids) for the app
                   shell — regenerate with `node scripts/gen-meta.mjs` after
@@ -174,7 +189,9 @@ changes needed.
       deletion, security headers, per-chapter content code-splitting
 - [ ] Custom domain + own Google OAuth credentials for production
 - [ ] Per-concept pages with shareable URLs (`/en/mcp-servers`, …) for SEO
-- [ ] Class leaderboards, teacher mode: assign chapters, printable worksheets
+- [x] Quiz bank (3 questions/lesson), lab hints, welcome tour, offline
+      mode, printable chapter sheets, content-quality validation
+- [ ] Class leaderboards, teacher mode: assign chapters
 
 ## License
 
