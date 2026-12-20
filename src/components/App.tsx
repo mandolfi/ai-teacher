@@ -270,7 +270,7 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext }:
       <h1>{step.kind === "challenge" ? "⚔️ " : ""}{title}</h1>
       {step.kind === "lesson"
         ? <Lesson conceptId={step.conceptId} lang={lang} onComplete={complete} />
-        : <Challenge id={step.challengeId} lang={lang} onComplete={() => complete(CHALLENGE_XP[step.challengeId])} />}
+        : <Challenge id={step.challengeId} lang={lang} onComplete={(xp) => complete(xp)} />}
       {(alreadyDone || justEarned !== null) && (
         <div className="step-footer">
           {justEarned !== null && <p className="earned">🎉 {t.youEarned} <strong>+{justEarned} XP</strong></p>}

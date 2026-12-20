@@ -163,3 +163,29 @@ ol.steps li{margin-bottom:7px}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* harder challenges */
+.challenge-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:14px 0 6px}
+.hud-chip{background:#eef0fb;border:2px solid #dfe2f5;border-radius:999px;padding:7px 13px;font-size:.9rem;line-height:1.4}
+.hint-chip{background:#fff7e6;border-color:var(--gold);border-radius:14px}
+.group-meta{color:var(--muted);font-size:.88rem;font-weight:600}
+.budget-meter{margin:4px 0 18px;background:#f7f8ff;border:2px solid #dfe2f5;border-radius:14px;padding:12px 16px}
+.budget-meter.over{border-color:#e74c3c;background:#fff1f1}
+.budget-meter .meter{margin:8px 0 0}
+.metric-row{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.metric-row span{background:rgba(255,255,255,.65);border-radius:999px;padding:7px 13px;font-weight:600}
+.result h5{margin:16px 0 4px;font-size:1rem}
+.table-wrap{overflow-x:auto;margin:10px 0}
+.data-table{border-collapse:collapse;width:100%;background:#fff;border-radius:12px;overflow:hidden}
+.data-table th,.data-table td{padding:9px 11px;text-align:left;border-bottom:1px solid #e6e8f7;font-size:.95rem}
+.data-table th{background:#eef0fb}
+.data-table .row-ok td{background:#eafff5}
+.data-table .row-bad td{background:#fff1f1}
+.boss-progress{display:flex;gap:8px;margin:16px 0 4px}
+.boss-progress span{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:#eef0fb;border:3px solid #dfe2f5;font-weight:800}
+.boss-progress span.current{border-color:var(--pink);background:#fff0f7}
+.boss-progress span.done{background:#e2fbe9;border-color:var(--accent2)}
+.button-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.feedback.neutral{background:#eef0fb}
+.over-text{color:#c0392b}
