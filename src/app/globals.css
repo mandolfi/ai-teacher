@@ -339,6 +339,16 @@ section.narrating{background:#fff7e6;border-radius:14px;box-shadow:0 0 0 3px var
 .slim-stars{display:none;color:#fff;font-weight:800;white-space:nowrap}
 .app:has(.step-view) .slim-stars{display:inline}
 
+/* lesson bar hide-on-scroll: scrolling down removes the blue bar entirely
+   (100% of the viewport to the content), scrolling up brings it back.
+   Transform only, on the sticky bar: the content below never shifts. */
+.app.in-lesson .topbar{transition:transform .28s ease,opacity .28s ease}
+.app.in-lesson.bar-hidden .topbar{transform:translateY(calc(-100% - 10px));
+  opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){
+  .app.in-lesson .topbar{transition:none}
+}
+
 /* unlockable themes (reward shop) */
 .app[data-theme="sunset"]{--bg:#2b1035;--bg2:#57204a;--accent:#e84393;--accent2:#f39c12}
 .app[data-theme="ocean"]{--bg:#06283d;--bg2:#0b4f6c;--accent:#0984e3;--accent2:#00cec9}

@@ -791,7 +791,7 @@ const LAB_COMPONENTS: Record<string, (props: LabProps) => React.ReactNode> = {
 
 type View = { kind: "map" } | { kind: "step"; index: number };
 
-export default function BasePath({ lang, completed, xpMap, award, exploreAll, openIndex, bookmarks, onToggleBookmark, hints, onRevealHint, onOpenSheet, predictionsDone, onPredict, hintTokens, onUseHintToken, quizRetries, onUseQuizRetry, onQuizPerfect }: {
+export default function BasePath({ lang, completed, xpMap, award, exploreAll, openIndex, bookmarks, onToggleBookmark, hints, onRevealHint, onOpenSheet, predictionsDone, onPredict, hintTokens, onUseHintToken, quizRetries, onUseQuizRetry, onQuizPerfect, onStepOpenChange }: {
   lang: Lang;
   completed: Set<string>;
   xpMap: Record<string, number>;
@@ -810,6 +810,8 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
   quizRetries?: number;
   onUseQuizRetry?: (key: string) => boolean;
   onQuizPerfect?: () => void;
+  /** Lets the shell know a Base lesson/lab is open (hide-on-scroll bar). */
+  onStepOpenChange?: (open: boolean) => void;
 }) {
   const [view, setView] = useState<View>(
     openIndex != null && openIndex >= 0 && openIndex < BASE_PATH.length
@@ -818,6 +820,10 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
   );
 
   useEffect(() => { window.scrollTo({ top: 0 }); }, [view]);
+  useEffect(() => {
+    onStepOpenChange?.(view.kind === "step");
+    return () => onStepOpenChange?.(false);
+  }, [view.kind, onStepOpenChange]);
 
   const isUnlocked = (index: number) =>
     exploreAll ||

@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import type { Concept, Lang, PathStep } from "../data/types";
 import { CONCEPT_META, CONCEPT_META_BY_ID, PATH, stepKey } from "../data/concepts-meta";
 import { loadConcept } from "../lib/load-concept";
@@ -31,6 +31,7 @@ import {
 } from "../lib/rewards";
 import { SHOP_ITEMS, SHOP_ITEMS_BY_ID, REWARD_TEXT } from "../data/rewards";
 import { streakDays } from "../lib/stats";
+import { useHideOnScroll } from "./useHideOnScroll";
 
 /**
  * Labs ARE the chapter-end challenges. Every lab, the flagship explainer
@@ -194,6 +195,8 @@ export default function App() {
   const [extras, setExtras] = useState<Extras>(EMPTY_EXTRAS);
   const [filter, setFilter] = useState<"all" | "done" | "todo" | "marked">("all");
   const [baseOpenIndex, setBaseOpenIndex] = useState<number | null>(null);
+  const [baseStepOpen, setBaseStepOpen] = useState(false);
+  const onBaseStepOpenChange = useCallback((open: boolean) => setBaseStepOpen(open), []);
   const [query, setQuery] = useState("");
   const [confetti, setConfetti] = useState(0);
   const [hydrated, setHydrated] = useState(false);
@@ -203,6 +206,21 @@ export default function App() {
   const [syncState, setSyncState] = useState<"idle" | "syncing" | "synced" | "offline">("idle");
   const syncReady = useRef(false);
   const topRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  // Lesson view (Advanced step, or an open Base lesson): the blue bar
+  // disappears on scroll down and returns on scroll up / near the top.
+  // Outside lessons the bar behaves exactly as before.
+  const inLesson = profileLoaded && pathChoice !== null && (
+    view.type === "step"
+    || (pathChoice === "base" && view.type === "map" && baseStepOpen)
+  );
+  const { hidden: barHidden, show: showBar } = useHideOnScroll(inLesson);
+  useEffect(() => {
+    // A hidden bar must not stay keyboard-focusable while invisible.
+    if (headerRef.current) {
+      (headerRef.current as HTMLElement & { inert: boolean }).inert = barHidden;
+    }
+  }, [barHidden]);
 
   useEffect(() => {
     const saved = loadSaved();
@@ -605,7 +623,9 @@ export default function App() {
   );
 
   return (
-    <div className="app" ref={topRef} data-theme={equippedTheme || undefined}>
+    <div className={`app${inLesson ? " in-lesson" : ""}${barHidden ? " bar-hidden" : ""}`}
+      ref={topRef} data-theme={equippedTheme || undefined}
+      data-bar-hidden={barHidden || undefined}>
       {confetti > 0 && (
         <div className="confetti" key={confetti} aria-hidden="true">
           {Array.from({ length: 42 }).map((_, i) => (
@@ -618,7 +638,8 @@ export default function App() {
         </div>
       )}
 
-      <header className="topbar">
+      <header className="topbar" ref={headerRef}
+        aria-hidden={barHidden || undefined} onFocus={showBar}>
         <div className="brand">
           <span className="avatar-frame" data-frame={equippedFrame || undefined} aria-hidden="true">
             {equippedMascot?.icon ?? "🎓"}
@@ -763,6 +784,7 @@ export default function App() {
             hintTokens={hintTokenBalance(extras.game)} onUseHintToken={useHintToken}
             quizRetries={quizRetryBalance(extras.game)} onUseQuizRetry={useQuizRetry}
             onQuizPerfect={onQuizPerfect}
+            onStepOpenChange={onBaseStepOpenChange}
             onOpenSheet={(chapter) => setView({ type: "sheet", path: "base", chapter })} />
           <footer className="footer">
             <p>{t.footer}</p>
