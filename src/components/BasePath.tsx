@@ -12,6 +12,9 @@ import SceneViz from "./scenes/SceneViz";
 import "./base.css";
 import Narrator from "./Narrator";
 import LabHints from "./LabHints";
+import Predict from "./Predict";
+import MiniSim from "./MiniSim";
+import { REWARD_TEXT } from "../data/rewards";
 import { QUIZ_BASE } from "../data/quiz-bank/base";
 import { dayKey, type HintState } from "../lib/extras";
 import { nextQuizIndex, quizIndexForDay } from "../lib/quiz-rotation";
@@ -112,10 +115,15 @@ function ScenePlayer({ lesson, lang }: { lesson: BaseLesson; lang: Lang }) {
 
 /* ---------------- lesson view ---------------- */
 
-function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, onBack, onNext, hasNext }: {
+function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, onBack, onNext, hasNext, predictionDone, onPredict, quizRetries, onUseQuizRetry, onQuizPerfect }: {
   lesson: BaseLesson; lang: Lang; alreadyDone: boolean; earnedXp?: number;
   canGoNext: boolean; onAward: (xp: number) => void;
   onBack: () => void; onNext: () => void; hasNext: boolean;
+  predictionDone?: boolean;
+  onPredict?: (correctFirstTry: boolean) => void;
+  quizRetries?: number;
+  onUseQuizRetry?: () => boolean;
+  onQuizPerfect?: () => void;
 }) {
   const text = lesson.text[lang];
   const questions = [text.quiz, ...(QUIZ_BASE[lesson.id]?.[lang] ?? [])];
@@ -133,7 +141,10 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
     if (idx === quiz.correct) {
       if (!everSolved) {
         setEverSolved(true);
-        if (!alreadyDone) onAward(15 + (wrongTries === 0 ? 5 : 0));
+        if (!alreadyDone) {
+          if (wrongTries === 0) onQuizPerfect?.();
+          onAward(15 + (wrongTries === 0 ? 5 : 0));
+        }
       }
     } else {
       setWrongTries((v) => v + 1);
@@ -145,6 +156,10 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
     setPicked(null);
   };
 
+  const predictQuiz = questions.length > 1
+    ? questions[(activeQ + 1) % questions.length]
+    : quiz;
+
   return (
     <article className="step-view lesson">
       <button type="button" className="btn ghost" onClick={onBack}>{UI.back[lang]}</button>
@@ -152,6 +167,11 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
       <p className="lesson-meta">
         {UI.chapter[lang]} {lesson.chapter + 1} · {BASE_CHAPTERS[lesson.chapter].title[lang]} · 15 XP (+5)
       </p>
+      {onPredict && (
+        <Predict lang={lang} question={predictQuiz.q} options={predictQuiz.options}
+          correct={predictQuiz.correct} explain={predictQuiz.explain}
+          alreadyDone={predictionDone ?? false} onAnswered={onPredict} />
+      )}
       <Narrator lang={lang} sections={[
         { heading: UI.idea[lang], text: text.idea },
         { heading: UI.example[lang], text: text.example },
@@ -161,6 +181,7 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
       ]} />
 
       <section data-narrate="0"><h3>{UI.idea[lang]}</h3><p>{text.idea}</p></section>
+      <MiniSim chapterKey={`base-${lesson.chapter}`} lang={lang} />
       <section data-narrate="1"><h3>{UI.example[lang]}</h3><p>{text.example}</p></section>
 
       <section>
@@ -201,6 +222,13 @@ function LessonView({ lesson, lang, alreadyDone, earnedXp, canGoNext, onAward, o
                   {!alreadyDone && wrongTries === 0 && <> ⭐ {UI.firstTry[lang]}</>}</>
               : UI.wrong[lang]}
           </p>
+        )}
+        {picked !== null && !solved && wrongTries > 0 && (quizRetries ?? 0) > 0 && (
+          <button type="button" className="btn small" onClick={() => {
+            if (onUseQuizRetry?.()) { setWrongTries(0); setPicked(null); }
+          }}>
+            🔁 {REWARD_TEXT[lang].quizRetries.replace("{n}", String(quizRetries))}
+          </button>
         )}
         {solved && questions.length > 1 && (
           <button type="button" className="btn small" onClick={anotherQuestion}>
@@ -763,7 +791,7 @@ const LAB_COMPONENTS: Record<string, (props: LabProps) => React.ReactNode> = {
 
 type View = { kind: "map" } | { kind: "step"; index: number };
 
-export default function BasePath({ lang, completed, xpMap, award, exploreAll, openIndex, bookmarks, onToggleBookmark, hints, onRevealHint, onOpenSheet }: {
+export default function BasePath({ lang, completed, xpMap, award, exploreAll, openIndex, bookmarks, onToggleBookmark, hints, onRevealHint, onOpenSheet, predictionsDone, onPredict, hintTokens, onUseHintToken, quizRetries, onUseQuizRetry, onQuizPerfect }: {
   lang: Lang;
   completed: Set<string>;
   xpMap: Record<string, number>;
@@ -775,6 +803,13 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
   hints?: Record<string, HintState>;
   onRevealHint?: (key: string, level: number) => void;
   onOpenSheet?: (chapter: number) => void;
+  predictionsDone?: ReadonlySet<string>;
+  onPredict?: (key: string, correctFirstTry: boolean) => void;
+  hintTokens?: number;
+  onUseHintToken?: (key: string) => void;
+  quizRetries?: number;
+  onUseQuizRetry?: (key: string) => boolean;
+  onQuizPerfect?: () => void;
 }) {
   const [view, setView] = useState<View>(
     openIndex != null && openIndex >= 0 && openIndex < BASE_PATH.length
@@ -829,6 +864,11 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
           onBack={goBack}
           onNext={goNext}
           hasNext={hasNext}
+          predictionDone={predictionsDone?.has(key) ?? false}
+          onPredict={onPredict ? (correct) => onPredict(key, correct) : undefined}
+          quizRetries={quizRetries}
+          onUseQuizRetry={onUseQuizRetry ? () => onUseQuizRetry(key) : undefined}
+          onQuizPerfect={onQuizPerfect}
         />
         </>
       );
@@ -847,7 +887,9 @@ export default function BasePath({ lang, completed, xpMap, award, exploreAll, op
         </p>
         {onRevealHint && (
           <LabHints stepKey={key} lang={lang} level={hints?.[key]?.level ?? 0}
-            onReveal={(level) => onRevealHint(key, level)} />
+            onReveal={(level) => onRevealHint(key, level)}
+            hintTokens={hintTokens}
+            onUseToken={onUseHintToken ? () => onUseHintToken(key) : undefined} />
         )}
         <LabShell meta={meta} lang={lang} alreadyDone={alreadyDone}>
           <Lab lang={lang} alreadyDone={alreadyDone}

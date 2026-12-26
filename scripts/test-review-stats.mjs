@@ -67,7 +67,7 @@ const now = Date.UTC(2026, 11, 20, 12);
     JSON.stringify(clean.activityDays) === JSON.stringify(["2026-12-19", "2026-12-20"]));
   check("sanitize garbage -> empty",
     JSON.stringify(extras.sanitizeExtras(null)) ===
-    JSON.stringify({ review: {}, bookmarks: {}, activityDays: [], daily: {}, tourDoneAt: 0, hints: {} }));
+    JSON.stringify(extras.EMPTY_EXTRAS));
 }
 
 // mergeExtras: newer wins, tombstone beats older bookmark, days union

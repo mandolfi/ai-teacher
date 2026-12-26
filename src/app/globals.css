@@ -322,3 +322,78 @@ section.narrating{background:#fff7e6;border-radius:14px;box-shadow:0 0 0 3px var
   body.printing-sheet #chapter-sheet{position:absolute;inset:24px auto auto 24px;right:24px}
   .no-print{display:none!important}
 }
+
+/* slim lesson header: the big blue bar must not steal the lesson viewport */
+.lesson-progress{display:none}
+.app:has(.step-view) .topbar{padding:5px 4px;gap:8px;flex-wrap:nowrap}
+.app:has(.step-view) .brand{font-size:.95rem;white-space:nowrap}
+.app:has(.step-view) .brand-icon{font-size:1rem}
+.app:has(.step-view) .hud,.app:has(.step-view) .lang-switch,
+.app:has(.step-view) .profile-bar{display:none}
+.app:has(.step-view) .sync-line{display:none}
+.app:has(.step-view) .lesson-progress{display:block;flex:1;height:8px;
+  background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden}
+.app:has(.step-view) .lesson-progress>div{height:100%;
+  background:linear-gradient(90deg,var(--accent2),var(--gold));border-radius:999px}
+.app:has(.step-view) .step-view{margin-top:10px}
+.slim-stars{display:none;color:#fff;font-weight:800;white-space:nowrap}
+.app:has(.step-view) .slim-stars{display:inline}
+
+/* unlockable themes (reward shop) */
+.app[data-theme="sunset"]{--bg:#2b1035;--bg2:#57204a;--accent:#e84393;--accent2:#f39c12}
+.app[data-theme="ocean"]{--bg:#06283d;--bg2:#0b4f6c;--accent:#0984e3;--accent2:#00cec9}
+.app[data-theme="forest"]{--bg:#0c2b1e;--bg2:#14532d;--accent:#00b894;--accent2:#a3e635}
+.app[data-theme="galaxy"]{--bg:#12002f;--bg2:#2a0a5e;--accent:#8e44ad;--accent2:#fd79a8}
+.app[data-theme="sunset"] .topbar,.app[data-theme="ocean"] .topbar,
+.app[data-theme="forest"] .topbar,.app[data-theme="galaxy"] .topbar{
+  background:linear-gradient(180deg,var(--bg),var(--bg2))}
+
+/* rewards: stars, shop, chests, missions, achievements */
+.next-reward{display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  background:linear-gradient(135deg,#fff7e6,#eef7ff);border:3px solid var(--gold);
+  border-radius:20px;padding:14px 18px;margin:14px 0;line-height:1.45}
+.next-reward .meter{flex:1;min-width:140px;margin:0}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin:14px 0}
+.shop-item{background:#f7f8ff;border:3px solid #dfe2f5;border-radius:18px;padding:16px;
+  display:flex;flex-direction:column;gap:8px;line-height:1.45}
+.shop-item.owned{border-color:var(--accent2);background:#eafff5}
+.shop-item.equipped{border-color:var(--gold);background:#fff7e6}
+.shop-icon{font-size:2rem}
+.shop-price{font-weight:900}
+.chest-card{background:linear-gradient(160deg,#fff7e6,#ffeef7);border:3px solid var(--gold);
+  border-radius:20px;padding:18px 20px;margin:16px 0;line-height:1.55}
+.chest-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+.mission-row,.achievement-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+  background:#f7f8ff;border:2px solid #dfe2f5;border-radius:16px;padding:12px 16px;margin:10px 0;line-height:1.45}
+.mission-row .meter,.achievement-row .meter{flex:1;min-width:120px;margin:0}
+.tier{font-weight:900;text-transform:uppercase;font-size:.78rem;letter-spacing:.06em}
+.tier-bronze{color:#b87333}.tier-silver{color:#7f8c8d}.tier-gold{color:#d4a017}
+.card-collection{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:12px 0}
+.collect-card{border:3px solid #dfe2f5;border-radius:16px;padding:14px;text-align:center;
+  background:linear-gradient(160deg,#f6f2ff,#eafaf4);line-height:1.4}
+.collect-card.locked{opacity:.45;filter:grayscale(1)}
+.collect-card .shop-icon{display:block}
+.custom-reward{display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+  background:#fff7e6;border:2px dashed var(--gold);border-radius:16px;padding:12px 16px;margin:10px 0}
+.custom-form{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.custom-form input[type=text]{flex:1;min-width:200px;padding:11px 14px;border-radius:12px;
+  border:2px solid #dfe2f5;font:inherit}
+.custom-form input[type=number]{width:110px;padding:11px 14px;border-radius:12px;
+  border:2px solid #dfe2f5;font:inherit}
+.avatar-frame{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;
+  border-radius:50%;font-size:1.4rem;background:rgba(255,255,255,.15)}
+.avatar-frame[data-frame="frame-gold"]{box-shadow:0 0 0 3px var(--gold)}
+.avatar-frame[data-frame="frame-rainbow"]{box-shadow:0 0 0 3px var(--pink),0 0 0 6px var(--accent2)}
+.avatar-frame[data-frame="frame-star"]{box-shadow:0 0 0 3px var(--accent)}
+
+/* predict checkpoint + mini simulations inside lessons */
+.predict{background:linear-gradient(160deg,#fff7e6,#fff0f7);border:3px dashed var(--gold);
+  border-radius:var(--radius);padding:18px;margin-top:24px}
+.mini-sim{background:#f7f8ff;border:2px solid #dfe2f5;border-radius:var(--radius);
+  padding:18px;margin-top:24px;line-height:1.6}
+
+/* theme-focus (high contrast) + equipped frames */
+.app[data-theme="focus"]{--bg:#ffffff;--card:#ffffff;--ink:#000000;--muted:#333333;--accent:#0033cc;--accent2:#006644;--line:#000000}
+.avatar-frame[data-frame="frame-star"]{border-color:var(--gold);box-shadow:0 0 0 2px #ffd16655}
+.avatar-frame[data-frame="frame-neon"]{border-color:#22d3ee;box-shadow:0 0 10px #22d3ee}
+.avatar-frame[data-frame="frame-gold"]{border-color:#d4af37;background:linear-gradient(135deg,#fff7cc,#ffd166);box-shadow:0 0 0 2px #d4af37,0 4px 14px #d4af3766}

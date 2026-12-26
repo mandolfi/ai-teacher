@@ -45,8 +45,8 @@ export function chapterStats(
  * Current streak of consecutive active days ending today (or yesterday,
  * so the streak is not lost before today's first activity).
  */
-export function streakDays(activityDays: string[], today: Date): number {
-  const days = new Set(activityDays);
+export function streakDays(activityDays: string[], today: Date, protectedDays: string[] = []): number {
+  const days = new Set([...activityDays, ...protectedDays]);
   const cursor = new Date(today.getFullYear(), today.getMonth(), today.getDate());
   if (!days.has(dayKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);

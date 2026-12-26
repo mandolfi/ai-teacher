@@ -34,6 +34,7 @@ export interface AccountExport {
   dailyChallenges: Extras["daily"];
   labHintsUsed: Record<string, number>;
   welcomeTourSeen: boolean;
+  rewards: Extras["game"];
   recordCreatedAt: string | null;
   recordUpdatedAt: string | null;
 }
@@ -78,6 +79,7 @@ export function buildAccountExport(input: ExportInput, now: Date): AccountExport
     labHintsUsed: Object.fromEntries(
       Object.entries(extras.hints).map(([key, h]) => [key, h.level])),
     welcomeTourSeen: extras.tourDoneAt > 0,
+    rewards: extras.game,
     recordCreatedAt: input.createdAt ?? null,
     recordUpdatedAt: input.updatedAt ?? null,
   };

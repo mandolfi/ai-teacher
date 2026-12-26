@@ -11,6 +11,8 @@ import { authClient } from "../lib/auth/client";
 import { UI } from "../data/i18n";
 import { activeBookmarks, type Extras } from "../lib/extras";
 import { chapterStats, levelForXp, levelProgress, streakDays, totalActiveDays, xpToNextLevel } from "../lib/stats";
+import { nextReward, starBalance } from "../lib/rewards";
+import { REWARD_TEXT, SHOP_ITEMS } from "../data/rewards";
 
 const TEXT = {
   en: {
@@ -171,7 +173,7 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
 
   const totalXp = Object.values(xpMap).reduce((a, b) => a + b, 0);
   const level = levelForXp(totalXp);
-  const streak = streakDays(extras.activityDays, new Date());
+  const streak = streakDays(extras.activityDays, new Date(), extras.game.protectedDays);
   const active = totalActiveDays(extras.activityDays);
   const marks = useMemo(() => [...activeBookmarks(extras)], [extras]);
 
@@ -279,7 +281,8 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
       <h1>👤 {t.title}</h1>
 
       <div className="stat-row">
-        <span className="stat"><small>{t.totalXp}</small><strong>⭐ {totalXp}</strong></span>
+        <span className="stat"><small>{t.totalXp}</small><strong>✨ {totalXp}</strong></span>
+        <span className="stat"><small>{REWARD_TEXT[lang].stars}</small><strong>⭐ {starBalance(extras.game)}</strong></span>
         <span className="stat"><small>{t.level}</small><strong>🏅 {level}</strong></span>
         <span className="stat"><small>{t.streak}</small><strong>🔥 {streak}</strong></span>
         <span className="stat"><small>{t.activeDays}</small><strong>📅 {active}</strong></span>
@@ -292,6 +295,15 @@ export default function Profile({ lang, userName, completed, xpMap, extras, badg
         </div>
         <span>{t.level} {level} · {t.toNext(xpToNextLevel(totalXp))}</span>
       </div>
+
+      {(() => { const nx = nextReward(extras.game, SHOP_ITEMS); return nx ? (
+        <p className="next-reward">
+          <strong>⭐ {starBalance(extras.game)}</strong>
+          <span>{REWARD_TEXT[lang].nextReward}: {nx.item.icon} <strong>{nx.item.name[lang]}</strong>
+            {" · "}{nx.missing > 0
+              ? REWARD_TEXT[lang].missingStars.replace("{n}", String(nx.missing))
+              : REWARD_TEXT[lang].canAffordNow}</span>
+        </p>) : null; })()}
 
       <h3>🌱 {t.base} — {baseDone}/{BASE_PATH.length}</h3>
       {chapterRows(baseStats, BASE_CHAPTER_TITLES.map((c) => c.title[lang]))}

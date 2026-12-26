@@ -22,6 +22,15 @@ import {
 } from "../lib/extras";
 import { gradeCard } from "../lib/review";
 import { BASE_LAB_META, BASE_LESSON_META, BASE_PATH, baseStepKey } from "../data/base-meta";
+import Predict from "./Predict";
+import MiniSim from "./MiniSim";
+import {
+  EARN_RULES, bumpCounter, consumeConsumable, earnStars,
+  hintTokenBalance, nextReward, quizRetryBalance, starBalance,
+  type GameState,
+} from "../lib/rewards";
+import { SHOP_ITEMS, SHOP_ITEMS_BY_ID, REWARD_TEXT } from "../data/rewards";
+import { streakDays } from "../lib/stats";
 
 /**
  * Labs ARE the chapter-end challenges. Every lab, the flagship explainer
@@ -63,6 +72,7 @@ const Glossary = dynamic(() => import("./Glossary"), { ssr: false, loading });
 const Profile = dynamic(() => import("./Profile"), { ssr: false, loading });
 const Search = dynamic(() => import("./Search"), { ssr: false, loading });
 const ChapterSheet = dynamic(() => import("./ChapterSheet"), { ssr: false, loading });
+const Rewards = dynamic(() => import("./Rewards"), { ssr: false, loading });
 
 const EXTRA_TEXT = {
   en: { review: "Review", profile: "Profile & stats", bookmark: "Bookmark", bookmarked: "Bookmarked",
@@ -74,7 +84,7 @@ const EXTRA_TEXT = {
     dailyBookmark: "Bookmark a lesson or lab you want to revisit",
     dailyGo: "Go", loadingLesson: "Loading lesson…",
     anotherQ: "Another question", questionOf: (i: number, n: number) => `Question ${i} of ${n} (rotates daily)`,
-    sheet: "🖨️ Printable sheet" },
+    sheet: "🖨️ Printable sheet", rewards: "Rewards" },
   it: { review: "Ripasso", profile: "Profilo e statistiche", bookmark: "Segnalibro", bookmarked: "Salvato",
     all: "Tutto", done: "Completate", todo: "Da fare", marked: "Segnalibri", glossary: "Glossario",
     daily: "Sfida del giorno", dailyDone: "Fatta per oggi", dailyBonus: "bonus",
@@ -84,7 +94,7 @@ const EXTRA_TEXT = {
     dailyBookmark: "Salva un segnalibro su una lezione o un laboratorio da rivedere",
     dailyGo: "Vai", loadingLesson: "Carico la lezione…",
     anotherQ: "Un'altra domanda", questionOf: (i: number, n: number) => `Domanda ${i} di ${n} (ruota ogni giorno)`,
-    sheet: "🖨️ Scheda stampabile" },
+    sheet: "🖨️ Scheda stampabile", rewards: "Premi" },
   de: { review: "Wiederholung", profile: "Profil & Statistiken", bookmark: "Lesezeichen", bookmarked: "Gespeichert",
     all: "Alle", done: "Fertig", todo: "Offen", marked: "Lesezeichen", glossary: "Glossar",
     daily: "Tagesaufgabe", dailyDone: "Für heute erledigt", dailyBonus: "Bonus",
@@ -94,7 +104,7 @@ const EXTRA_TEXT = {
     dailyBookmark: "Setze ein Lesezeichen bei einer Lektion oder einem Labor",
     dailyGo: "Los", loadingLesson: "Lektion wird geladen…",
     anotherQ: "Andere Frage", questionOf: (i: number, n: number) => `Frage ${i} von ${n} (rotiert täglich)`,
-    sheet: "🖨️ Druckbares Blatt" },
+    sheet: "🖨️ Druckbares Blatt", rewards: "Belohnungen" },
 } as const;
 const BasePath = dynamic(() => import("./BasePath"), { ssr: false, loading });
 
@@ -177,7 +187,7 @@ export default function App() {
   const [exploreAll, setExploreAll] = useState(false);
   const [view, setView] = useState<
     { type: "map" } | { type: "step"; index: number } | { type: "review" }
-    | { type: "profile" } | { type: "glossary" }
+    | { type: "profile" } | { type: "glossary" } | { type: "shop" }
     | { type: "sheet"; path: "base" | "advanced"; chapter: number }
   >({ type: "map" });
   const [showTour, setShowTour] = useState(false);
@@ -277,6 +287,9 @@ export default function App() {
     setExtras((e) => markActive(e, new Date()));
     if (completedSet.has(key)) return;
     dailyAction({ type: "step-completed", key });
+    const isLab = key.startsWith("lab:") || key.startsWith("base-lab:");
+    earn(isLab ? `lab:${key}` : `lesson:${key}`,
+      isLab ? EARN_RULES.lab : EARN_RULES.lesson);
     setCompleted((c) => [...c, key]);
     setXpMap((m) => ({ ...m, [key]: Math.max(m[key] ?? 0, xp) }));
     setConfetti(Date.now());
@@ -315,6 +328,13 @@ export default function App() {
   }, [completed, completedSet, extras.review, pathChoice]);
   const dailyState = dailyStatus(extras, new Date(), daily);
 
+  const earnStarsInDaily = (key: string) => {
+    setExtras((e) => ({
+      ...e,
+      game: earnStars(e.game, key, EARN_RULES.daily, Date.now()).game,
+    }));
+  };
+
   const dailyAction = (action: DailyAction) => {
     setExtras((e) => {
       const { extras: next, justCompleted } = applyDailyAction(
@@ -323,6 +343,7 @@ export default function App() {
         const day = new Date();
         const key = `daily:${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
         setXpMap((m) => ({ ...m, [key]: Math.max(m[key] ?? 0, daily.bonusXp) }));
+        earnStarsInDaily(key);
         setConfetti(Date.now());
         setTimeout(() => setConfetti(0), 2200);
       }
@@ -349,6 +370,39 @@ export default function App() {
     }));
   };
 
+  const updateGame = (fn: (game: GameState) => GameState) => {
+    setExtras((e) => ({ ...e, game: fn(e.game) }));
+  };
+
+  const earn = (key: string, stars: number) => {
+    updateGame((g) => earnStars(g, key, stars, Date.now()).game);
+  };
+
+  // Retroactive stars for progress made before the star economy existed:
+  // one idempotent earn event per already-completed step.
+  useEffect(() => {
+    if (!profileLoaded || completed.length === 0) return;
+    setExtras((e) => {
+      let game = e.game;
+      let changed = false;
+      for (const key of completed) {
+        const isLab = key.startsWith("lab:") || key.startsWith("base-lab:");
+        const earnKey = isLab ? `lab:${key}` : `lesson:${key}`;
+        if (!(earnKey in game.earned)) {
+          // Backdate spread over past days so the daily cap does not eat
+          // retroactive earnings: one event per day going backwards.
+          const idx = Object.keys(game.earned).length;
+          const when = Date.now() - (idx + 1) * 86400000;
+          const res = earnStars(game, earnKey,
+            isLab ? EARN_RULES.lab : EARN_RULES.lesson, when);
+          if (res.gained > 0) { game = res.game; changed = true; }
+        }
+      }
+      return changed ? { ...e, game } : e;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileLoaded]);
+
   const closeTour = () => {
     setShowTour(false);
     setExtras((e) => e.tourDoneAt > 0 ? e : { ...e, tourDoneAt: Date.now() });
@@ -356,10 +410,58 @@ export default function App() {
 
   const gradeReview = (cardId: string, known: boolean) => {
     dailyAction({ type: "review-graded" });
+    const todayKey = dayKey(new Date());
+    setExtras((e) => {
+      const gradedToday = Object.keys(e.game.earned)
+        .filter((k) => k.startsWith(`review:${todayKey}:`)).length;
+      let game = bumpCounter(e.game, "reviewGraded");
+      game = earnStars(game, `review:${todayKey}:${gradedToday + 1}`,
+        EARN_RULES.reviewCard, Date.now()).game;
+      return { ...e, game };
+    });
     setExtras((e) => markActive({
       ...e,
       review: { ...e.review, [cardId]: gradeCard(e.review[cardId], known, Date.now()) },
     }, new Date()));
+  };
+
+  const predictionsDone = useMemo(() => new Set(
+    Object.keys(extras.game.earned)
+      .filter((k) => k.startsWith("prediction:"))
+      .map((k) => k.slice("prediction:".length)),
+  ), [extras.game.earned]);
+
+  const onPredict = (key: string, correctFirstTry: boolean) => {
+    setExtras((e) => {
+      let game = bumpCounter(e.game, "predictions");
+      game = earnStars(game, `prediction:${key}`,
+        EARN_RULES.prediction, Date.now()).game;
+      if (correctFirstTry) game = bumpCounter(game, "predictionsCorrect");
+      return markActive({ ...e, game }, new Date());
+    });
+  };
+
+  const onQuizPerfect = () => {
+    updateGame((g) => bumpCounter(g, "quizPerfect"));
+  };
+
+  const useHintToken = (key: string) => {
+    setExtras((e) => {
+      const spent = consumeConsumable(e.game, "hint", `hint-token:${key}`, Date.now());
+      if (!spent.ok) return e;
+      return {
+        ...e,
+        game: spent.game,
+        hints: { ...e.hints, [key]: { level: 3, updated: Date.now() } },
+      };
+    });
+  };
+
+  const useQuizRetry = (key: string): boolean => {
+    if (quizRetryBalance(extras.game) <= 0) return false;
+    updateGame((g) =>
+      consumeConsumable(g, "retry", `retry:${key}:${Date.now()}`, Date.now()).game);
+    return true;
   };
 
   /** Open any step by key (search results, bookmarks), switching path if needed. */
@@ -406,6 +508,45 @@ export default function App() {
     if (index >= 0) openStep(index);
   };
 
+  const stars = starBalance(extras.game);
+  const next = nextReward(extras.game, SHOP_ITEMS);
+  const metrics = {
+    lessons: completed.filter((k) => k.startsWith("lesson:") || k.startsWith("base-lesson:")).length,
+    labs: completed.filter((k) => k.startsWith("lab:") || k.startsWith("base-lab:")).length,
+    reviewGraded: extras.game.counters.reviewGraded ?? 0,
+    streak: streakDays(extras.activityDays, new Date(), extras.game.protectedDays),
+    quizPerfect: extras.game.counters.quizPerfect ?? 0,
+    predictions: extras.game.counters.predictions ?? 0,
+  };
+  const chestChapters = [
+    ...Array.from({ length: 10 }, (_, chapter) => {
+      const keys = PATH.filter((step) => (step.kind === "lesson"
+          ? CONCEPT_META_BY_ID[step.conceptId].chapter
+          : LAB_BY_ID[step.labId].chapter) === chapter).map(stepKey);
+      return keys.length > 0 && keys.every((k) => completedSet.has(k))
+        ? { key: `adv-${chapter}`, label: `${t.chapter} ${chapter + 1} · ${t.chapters[chapter]}`,
+            cardId: `card-adv-${chapter}` }
+        : null;
+    }),
+    ...Array.from({ length: 5 }, (_, chapter) => {
+      const keys = BASE_PATH
+        .filter((step) => (step.kind === "lesson"
+          ? BASE_LESSON_META.find((l) => l.id === step.id)!.chapter
+          : BASE_LAB_META.find((l) => l.id === step.id)!.chapter) === chapter)
+        .map(baseStepKey);
+      return keys.length > 0 && keys.every((k) => completedSet.has(k))
+        ? { key: `base-${chapter}`,
+            label: `${t.chapter} ${chapter + 1} · ${CHOOSER[lang].baseShort}`,
+            cardId: `card-base-${chapter}` }
+        : null;
+    }),
+  ].filter((c): c is NonNullable<typeof c> => c !== null);
+  const unopenedChest = chestChapters.some((c) => !(c.key in extras.game.chests));
+  const equippedTheme = extras.game.equipped.theme.replace(/^theme-/, "");
+  const equippedMascot = SHOP_ITEMS_BY_ID[extras.game.equipped.mascot];
+  const equippedTitle = SHOP_ITEMS_BY_ID[extras.game.equipped.title];
+  const equippedFrame = extras.game.equipped.frame;
+
   const badges = [
     { id: "first", icon: "🌱", earned: completed.some((k) => k.startsWith("lesson:")) },
     { id: "explorer", icon: "🗂️", earned: completedSet.has("lab:data") },
@@ -436,8 +577,35 @@ export default function App() {
     );
   };
 
+  const nextRewardCard = (
+    <button type="button" className="next-reward" style={{ width: "100%", textAlign: "left", cursor: "pointer" }}
+      onClick={() => setView({ type: "shop" })}>
+      <strong>⭐ {stars}</strong>
+      {next ? (
+        <>
+          <span>
+            {REWARD_TEXT[lang].nextReward}: {next.item.icon}{" "}
+            <strong>{next.item.name[lang]}</strong>
+            {" · "}
+            {next.missing > 0
+              ? REWARD_TEXT[lang].missingStars.replace("{n}", String(next.missing))
+              : REWARD_TEXT[lang].canAffordNow}
+            {unopenedChest ? " · 🎁" : ""}
+          </span>
+          <span className="meter" aria-hidden="true">
+            <span style={{
+              display: "block", height: "100%", borderRadius: 999,
+              width: `${Math.min(100, Math.round((stars / next.item.price) * 100))}%`,
+              background: "linear-gradient(90deg,var(--accent2),var(--gold))",
+            }} />
+          </span>
+        </>
+      ) : <span>🏆 {REWARD_TEXT[lang].owned}</span>}
+    </button>
+  );
+
   return (
-    <div className="app" ref={topRef}>
+    <div className="app" ref={topRef} data-theme={equippedTheme || undefined}>
       {confetti > 0 && (
         <div className="confetti" key={confetti} aria-hidden="true">
           {Array.from({ length: 42 }).map((_, i) => (
@@ -451,9 +619,28 @@ export default function App() {
       )}
 
       <header className="topbar">
-        <div className="brand"><span className="brand-icon">🎓</span> AI Teacher</div>
+        <div className="brand">
+          <span className="avatar-frame" data-frame={equippedFrame || undefined} aria-hidden="true">
+            {equippedMascot?.icon ?? "🎓"}
+          </span>{" "}
+          AI Teacher
+          {equippedTitle && (
+            <small style={{ display: "block", fontSize: ".72rem", color: "var(--gold)" }}>
+              {equippedTitle.icon} {equippedTitle.name[lang]}
+            </small>
+          )}
+        </div>
+        <div className="lesson-progress" aria-hidden="true">
+          <div style={{ width: `${progressPct}%` }} />
+        </div>
+        <span className="slim-stars">⭐ {stars}</span>
         <div className="hud">
-          <span className="hud-item">⭐ {totalXp} {t.xp}</span>
+          <button type="button" className="hud-item" style={{ border: 0, cursor: "pointer" }}
+            onClick={() => setView({ type: "shop" })}
+            aria-label={EXTRA_TEXT[lang].rewards}>
+            ⭐ {stars}{unopenedChest ? " 🎁" : ""}
+          </button>
+          <span className="hud-item">✨ {totalXp} {t.xp}</span>
           <span className="hud-item">🏅 {t.level} {level}</span>
           <span className="hud-item hide-mobile">{pathDone}/{PATH.length}</span>
         </div>
@@ -523,6 +710,10 @@ export default function App() {
       ) : view.type === "glossary" ? (
         <Glossary lang={lang} onBack={() => setView({ type: "map" })}
           onOpenKey={openKey} />
+      ) : view.type === "shop" ? (
+        <Rewards lang={lang} game={extras.game} metrics={metrics}
+          chestChapters={chestChapters} activityDays={extras.activityDays}
+          updateGame={updateGame} onBack={() => setView({ type: "map" })} />
       ) : view.type === "profile" ? (
         <Profile lang={lang}
           userName={user?.name || user?.email || CHOOSER[lang].profile}
@@ -552,9 +743,13 @@ export default function App() {
               <button type="button" className="btn" onClick={() => setView({ type: "glossary" })}>
                 📖 {EXTRA_TEXT[lang].glossary}
               </button>
+              <button type="button" className="btn" onClick={() => setView({ type: "shop" })}>
+                ⭐ {EXTRA_TEXT[lang].rewards}{unopenedChest ? " 🎁" : ""}
+              </button>
             </div>
           </section>
-          <DailyCard lang={lang} daily={daily} state={dailyState}
+          {nextRewardCard}
+            <DailyCard lang={lang} daily={daily} state={dailyState}
             onGo={() => {
               if (daily.kind === "review") setView({ type: "review" });
               else if (daily.openKey) openKey(daily.openKey);
@@ -564,6 +759,10 @@ export default function App() {
             openIndex={baseOpenIndex} bookmarks={bookmarks}
             onToggleBookmark={toggleBookmark}
             hints={extras.hints} onRevealHint={revealHint}
+            predictionsDone={predictionsDone} onPredict={onPredict}
+            hintTokens={hintTokenBalance(extras.game)} onUseHintToken={useHintToken}
+            quizRetries={quizRetryBalance(extras.game)} onUseQuizRetry={useQuizRetry}
+            onQuizPerfect={onQuizPerfect}
             onOpenSheet={(chapter) => setView({ type: "sheet", path: "base", chapter })} />
           <footer className="footer">
             <p>{t.footer}</p>
@@ -596,9 +795,13 @@ export default function App() {
               <button type="button" className="btn" onClick={() => setView({ type: "glossary" })}>
                 📖 {EXTRA_TEXT[lang].glossary}
               </button>
+              <button type="button" className="btn" onClick={() => setView({ type: "shop" })}>
+                ⭐ {EXTRA_TEXT[lang].rewards}{unopenedChest ? " 🎁" : ""}
+              </button>
             </div>
 
-          <DailyCard lang={lang} daily={daily} state={dailyState}
+          {nextRewardCard}
+            <DailyCard lang={lang} daily={daily} state={dailyState}
             onGo={() => {
               if (daily.kind === "review") setView({ type: "review" });
               else if (daily.openKey) openKey(daily.openKey);
@@ -710,6 +913,13 @@ export default function App() {
           onToggleBookmark={() => toggleBookmark(stepKey(PATH[view.index]))}
           hintLevel={extras.hints[stepKey(PATH[view.index])]?.level ?? 0}
           onRevealHint={(level) => revealHint(stepKey(PATH[view.index]), level)}
+          predictionDone={predictionsDone.has(stepKey(PATH[view.index]))}
+          onPredict={(correct) => onPredict(stepKey(PATH[view.index]), correct)}
+          hintTokens={hintTokenBalance(extras.game)}
+          onUseHintToken={() => useHintToken(stepKey(PATH[view.index]))}
+          quizRetries={quizRetryBalance(extras.game)}
+          onUseQuizRetry={() => useQuizRetry(stepKey(PATH[view.index]))}
+          onQuizPerfect={onQuizPerfect}
         />
       )}
     </div>
@@ -761,7 +971,7 @@ function DailyCard({ lang, daily, state, onGo }: {
   );
 }
 
-function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab, bookmarked, onToggleBookmark, hintLevel, onRevealHint }: {
+function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, onOpenLab, bookmarked, onToggleBookmark, hintLevel, onRevealHint, predictionDone, onPredict, hintTokens, onUseHintToken, quizRetries, onUseQuizRetry, onQuizPerfect }: {
   step: PathStep;
   lang: Lang;
   alreadyDone: boolean;
@@ -774,6 +984,13 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
   onToggleBookmark: () => void;
   hintLevel: number;
   onRevealHint: (level: number) => void;
+  predictionDone: boolean;
+  onPredict: (correctFirstTry: boolean) => void;
+  hintTokens: number;
+  onUseHintToken: () => void;
+  quizRetries: number;
+  onUseQuizRetry: () => boolean;
+  onQuizPerfect: () => void;
 }) {
   const t = UI[lang];
   const [justEarned, setJustEarned] = useState<number | null>(null);
@@ -799,11 +1016,15 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
       <h1>{lab ? `${lab.icon} ` : ""}{title}</h1>
       {lab && <p className="lesson-meta">🧪 {t.challenge} · {t.chapter} {lab.chapter + 1} · {lab.xp} XP</p>}
       {step.kind === "lesson"
-        ? <Lesson conceptId={step.conceptId} lang={lang} onComplete={complete} onOpenLab={onOpenLab} />
+        ? <Lesson conceptId={step.conceptId} lang={lang} onComplete={complete} onOpenLab={onOpenLab}
+            predictionDone={predictionDone} onPredict={onPredict}
+            quizRetries={quizRetries} onUseQuizRetry={onUseQuizRetry}
+            onQuizPerfect={onQuizPerfect} />
         : LabComponent && (
           <>
             <LabHints stepKey={stepKey(step)} lang={lang} level={hintLevel}
-              onReveal={onRevealHint} />
+              onReveal={onRevealHint} hintTokens={hintTokens}
+              onUseToken={onUseHintToken} />
             <LabComponent lang={lang} onComplete={() => complete(lab!.xp)} />
           </>
         )}
@@ -819,9 +1040,14 @@ function StepView({ step, lang, alreadyDone, hasNext, onAward, onBack, onNext, o
   );
 }
 
-function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
+function Lesson({ conceptId, lang, onComplete, onOpenLab, predictionDone, onPredict, quizRetries, onUseQuizRetry, onQuizPerfect }: {
   conceptId: string; lang: Lang; onComplete: (xp: number) => void;
   onOpenLab: (labId: string) => void;
+  predictionDone: boolean;
+  onPredict: (correctFirstTry: boolean) => void;
+  quizRetries: number;
+  onUseQuizRetry: () => boolean;
+  onQuizPerfect: () => void;
 }) {
   const t = UI[lang];
   const meta = CONCEPT_META_BY_ID[conceptId];
@@ -857,6 +1083,7 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
       setSolved(true);
       if (!everSolved) {
         setEverSolved(true);
+        if (attempts === 0) onQuizPerfect();
         onComplete(LESSON_XP + (attempts === 0 ? FIRST_TRY_BONUS : 0));
       }
     } else {
@@ -884,9 +1111,16 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
     { heading: t.takeaways, text: text.takeaways.join(" ") },
   ];
 
+  const predictQuiz = questions.length > 1
+    ? questions[(activeQ + 1) % questions.length]
+    : quiz;
+
   return (
     <article className="lesson">
       <p className="lesson-meta">{t.chapter} {concept.chapter + 1} · {t.chapters[concept.chapter]}</p>
+      <Predict lang={lang} question={predictQuiz.q} options={predictQuiz.options}
+        correct={predictQuiz.correct} explain={predictQuiz.explain}
+        alreadyDone={predictionDone} onAnswered={onPredict} />
       <Narrator lang={lang} sections={narration} />
       <figure className="animation-box" style={{ ["--node-color" as string]: concept.color }}>
         {FLAGSHIP.has(conceptId)
@@ -903,6 +1137,7 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
       )}
 
       <section data-narrate="0"><h3>💡 {t.idea30}</h3><p>{text.idea}</p></section>
+      <MiniSim chapterKey={`adv-${concept.chapter}`} lang={lang} />
       <section data-narrate="1"><h3>🌍 {t.realExample}</h3><p>{text.example}</p></section>
       <section data-narrate="2">
         <h3>⚙️ {t.howItWorks}</h3>
@@ -930,6 +1165,13 @@ function Lesson({ conceptId, lang, onComplete, onOpenLab }: {
           ))}
         </div>
         {picked !== null && !solved && <p className="feedback bad">💡 {t.notQuite}</p>}
+        {picked !== null && !solved && attempts > 0 && quizRetries > 0 && (
+          <button type="button" className="btn small" onClick={() => {
+            if (onUseQuizRetry()) { setAttempts(0); setPicked(null); }
+          }}>
+            🔁 {REWARD_TEXT[lang].quizRetries.replace("{n}", String(quizRetries))}
+          </button>
+        )}
         {solved && (
           <p className="feedback ok">
             ✅ {t.correct} {quiz.explain}

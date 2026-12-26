@@ -10,6 +10,12 @@
  * Pure functions only — unit-tested in scripts/test-review-stats.mjs.
  */
 
+import {
+  EMPTY_GAME, mergeGame, sanitizeGame, type GameState,
+} from "./rewards";
+
+export type { GameState };
+
 export interface CardState {
   /** Leitner box 0..5 */
   box: number;
@@ -51,11 +57,13 @@ export interface Extras {
   tourDoneAt: number;
   /** lab hints revealed, keyed by step key (lab:<id> / base-lab:<id>) */
   hints: Record<string, HintState>;
+  /** star economy: earnings, purchases, rewards, missions (lib/rewards) */
+  game: GameState;
 }
 
 export const EMPTY_EXTRAS: Extras = {
   review: {}, bookmarks: {}, activityDays: [], daily: {},
-  tourDoneAt: 0, hints: {},
+  tourDoneAt: 0, hints: {}, game: EMPTY_GAME,
 };
 
 const MAX_CARDS = 2000;
@@ -78,7 +86,10 @@ function num(v: unknown, min: number, max: number): number | null {
 
 /** Validate untrusted extras (client body or DB row); drops anything odd. */
 export function sanitizeExtras(value: unknown): Extras {
-  const out: Extras = { review: {}, bookmarks: {}, activityDays: [], daily: {}, tourDoneAt: 0, hints: {} };
+  const out: Extras = {
+    review: {}, bookmarks: {}, activityDays: [], daily: {},
+    tourDoneAt: 0, hints: {}, game: EMPTY_GAME,
+  };
   if (!isRecord(value)) return out;
 
   if (isRecord(value.review)) {
@@ -143,6 +154,7 @@ export function sanitizeExtras(value: unknown): Extras {
     }
   }
 
+  out.game = sanitizeGame(value.game);
   return out;
 }
 
@@ -191,6 +203,7 @@ export function mergeExtras(a: Extras, b: Extras): Extras {
     review, bookmarks, activityDays, daily: trimmedDaily,
     tourDoneAt: Math.max(a.tourDoneAt ?? 0, b.tourDoneAt ?? 0),
     hints,
+    game: mergeGame(a.game ?? EMPTY_GAME, b.game ?? EMPTY_GAME),
   };
 }
 
